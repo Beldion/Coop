@@ -1,416 +1,155 @@
-import { useState } from "react";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+﻿import { useRef, useState } from "react";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
-
 import { toast } from "sonner";
 import { Edit, Save, X } from "lucide-react";
 import { useAuthProfile, useUpdateProfile } from "@/api/users";
 
+const sections = [
+  {
+    title: "Personal information",
+    fields: [
+      { key: "first_name", label: "First Name", required: true, autoComplete: "given-name" },
+      { key: "middle_name", label: "Middle Name", autoComplete: "additional-name" },
+      { key: "last_name", label: "Last Name", required: true, autoComplete: "family-name" },
+      { key: "employee_id", label: "Employee ID" },
+      { key: "birthdate", label: "Birthdate", type: "date", autoComplete: "bday" },
+      { key: "phone", label: "Phone", required: true, type: "tel", autoComplete: "tel" },
+      { key: "tin", label: "TIN" },
+    ],
+  },
+  {
+    title: "Address",
+    fields: [
+      { key: "address_line_1", label: "House#, block, lot, apt, suite, unit, building, floor, etc", autoComplete: "address-line1", wide: true },
+      { key: "address_street", label: "Street address, village, etc", autoComplete: "address-line2", wide: true },
+      { key: "address_barangay", label: "Barangay" },
+      { key: "address_city", label: "City/Municipality", autoComplete: "address-level2" },
+      { key: "address_province", label: "Province", autoComplete: "address-level1" },
+      { key: "address_zip_code", label: "Zip code", autoComplete: "postal-code" },
+    ],
+  },
+];
+
 const ProfilePage = () => {
-  const { data, isLoading, isError } = useAuthProfile();
-
+  const { data, isLoading, isError, refetch } = useAuthProfile();
   const updateProfile = useUpdateProfile();
-
   const [isEditing, setIsEditing] = useState(false);
-  // const [profile, setProfile] = useState(data.profile);
-
-  const [editedProfile, setEditedProfile] = useState(data.profile);
+  const [editedProfile, setEditedProfile] = useState({});
+  const [saveError, setSaveError] = useState("");
+  const saving = useRef(false);
+  const editButton = useRef(null);
+  const profile = data?.profile;
 
   const handleEdit = () => {
+    setEditedProfile({ ...profile });
+    setSaveError("");
     setIsEditing(true);
-    // setEditedProfile(profile);
   };
 
-  const handleCancel = () => {
+  const finishEditing = () => {
     setIsEditing(false);
-    // setEditedProfile(profile);
+    setSaveError("");
+    requestAnimationFrame(() => editButton.current?.focus());
   };
 
-  const handleSave = async () => {
-    // Validation
-    if (
-      !editedProfile?.first_name ||
-      !editedProfile?.last_name ||
-      !editedProfile?.phone
-    ) {
-      toast.error("Please fill in all required fields");
+  const handleSave = async (event) => {
+    event.preventDefault();
+    if (saving.current || profile?.role !== "admin") return;
+    if (![editedProfile.first_name, editedProfile.last_name, editedProfile.phone].every((value) => String(value ?? "").trim())) {
+      setSaveError("Please fill in all required fields");
       return;
     }
-
-    // Save changes
-
+    saving.current = true;
+    setSaveError("");
     try {
       await updateProfile.mutateAsync(editedProfile);
-
-      setIsEditing(false);
+      finishEditing();
       toast.success("Profile updated successfully!");
     } catch (error) {
-      toast.error(error.message);
+      setSaveError(error?.message || "Unable to save your profile. Please try again.");
+    } finally {
+      saving.current = false;
     }
   };
 
-  const handleInputChange = (field, value) => {
-    setEditedProfile((prev) => ({
-      ...prev,
-      [field]: value,
-    }));
-  };
-
-  if (isLoading) return <p>Loading...</p>;
-
-  if (isError) return <p>Something went wrong.</p>;
-
-  if (!data?.profile) return <p>No user found.</p>;
-
   return (
-    <div className="max-w-7xl mx-auto">
-      <CardHeader className="">
-        <div className="flex flex-col sm:flex-row items-center gap-6">
-          <div className="text-center sm:text-left flex-1">
-            <CardTitle className="text-3xl font-bold text-gray-800">
-              User Profile
-            </CardTitle>
-            <p className="text-gray-500 mt-1">
-              Manage your personal information
-            </p>
-          </div>
-          {!isEditing && editedProfile?.role === "admin" && (
-            <Button onClick={handleEdit} className="gap-2" size="lg">
-              <Edit size={18} />
-              Edit Profile
-            </Button>
-          )}
+    <div className="w-full min-w-0 max-w-5xl space-y-8">
+      <header className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+        <div>
+          <h1 className="text-2xl font-semibold tracking-tight">User Profile</h1>
+          <p className="mt-2 text-sm text-muted-foreground">Manage your personal information</p>
         </div>
-      </CardHeader>
-
-      <div className="p-6 lg:p-8">
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-          {/* First Name */}
-          <div className="space-y-2">
-            <Label
-              htmlFor="firstName"
-              className="text-sm font-semibold text-gray-700"
-            >
-              First Name <span className="text-red-500">*</span>
-            </Label>
-            <Input
-              id="firstName"
-              value={editedProfile?.first_name}
-              onChange={(e) => handleInputChange("first_name", e.target.value)}
-              disabled={!isEditing}
-              className={`${
-                !isEditing ? "bg-gray-50 cursor-not-allowed " : ""
-              } transition-all`}
-              placeholder="Enter first name"
-            />
-          </div>
-
-          {/* Middle Name */}
-          <div className="space-y-2">
-            <Label
-              htmlFor="middleName"
-              className="text-sm font-semibold text-gray-700"
-            >
-              Middle Name
-            </Label>
-            <Input
-              id="middleName"
-              value={editedProfile?.middle_name}
-              onChange={(e) => handleInputChange("middle_name", e.target.value)}
-              disabled={!isEditing}
-              className={`${
-                !isEditing ? "bg-gray-50 cursor-not-allowed" : ""
-              } transition-all`}
-              placeholder="Enter middle name"
-            />
-          </div>
-
-          {/* Last Name */}
-          <div className="space-y-2">
-            <Label
-              htmlFor="lastName"
-              className="text-sm font-semibold text-gray-700"
-            >
-              Last Name <span className="text-red-500">*</span>
-            </Label>
-            <Input
-              id="lastName"
-              value={editedProfile?.last_name}
-              onChange={(e) => handleInputChange("last_name", e.target.value)}
-              disabled={!isEditing}
-              className={`${
-                !isEditing ? "bg-gray-50 cursor-not-allowed" : ""
-              } transition-all`}
-              placeholder="Enter last name"
-            />
-          </div>
-          {/* Last Name */}
-          <div className="space-y-2">
-            <Label
-              htmlFor="employeeId"
-              className="text-sm font-semibold text-gray-700"
-            >
-              Employee ID <span className="text-red-500">*</span>
-            </Label>
-            <Input
-              id="employeeId"
-              value={editedProfile?.employee_id}
-              onChange={(e) => handleInputChange("employee_id", e.target.value)}
-              disabled={!isEditing}
-              className={`${
-                !isEditing ? "bg-gray-50 cursor-not-allowed" : ""
-              } transition-all`}
-              placeholder="Enter Employee ID"
-            />
-          </div>
-          <div className="space-y-2">
-            <Label
-              htmlFor="birthdate"
-              className="text-sm font-semibold text-gray-700"
-            >
-              birthdate <span className="text-red-500">*</span>
-            </Label>
-            <Input
-              id="birthdate"
-              type="date"
-              value={editedProfile?.birthdate}
-              onChange={(e) => handleInputChange("birthdate", e.target.value)}
-              disabled={!isEditing}
-              className={`${
-                !isEditing ? "bg-gray-50 cursor-not-allowed" : ""
-              } transition-all`}
-              placeholder="Enter last name"
-            />
-          </div>
-
-          {/* Phone */}
-          <div className="space-y-2">
-            <Label
-              htmlFor="phone"
-              className="text-sm font-semibold text-gray-700"
-            >
-              Phone <span className="text-red-500">*</span>
-            </Label>
-            <Input
-              id="phone"
-              value={editedProfile?.phone}
-              onChange={(e) => handleInputChange("phone", e.target.value)}
-              disabled={!isEditing}
-              className={`${
-                !isEditing ? "bg-gray-50 cursor-not-allowed" : ""
-              } transition-all`}
-              placeholder="Enter phone number"
-            />
-          </div>
-
-          {/* TIN */}
-          <div className="space-y-2">
-            <Label
-              htmlFor="tin"
-              className="text-sm font-semibold text-gray-700"
-            >
-              TIN
-            </Label>
-            <Input
-              id="tin"
-              value={editedProfile?.tin}
-              onChange={(e) => handleInputChange("tin", e.target.value)}
-              disabled={!isEditing}
-              className={`${
-                !isEditing ? "bg-gray-50 cursor-not-allowed" : ""
-              } transition-all`}
-              placeholder="Enter TIN"
-            />
-          </div>
-
-          {/* Role */}
-          {/* <div className="space-y-2">
-            <Label
-              htmlFor="role"
-              className="text-sm font-semibold text-gray-700"
-            >
-              Role
-            </Label>
-            <Select
-              value={editedProfile?.role}
-              onValueChange={(value) => handleInputChange("role", value)}
-              disabled={!isEditing}
-            >
-              <SelectTrigger
-                className={`${
-                  !isEditing ? "bg-gray-50 cursor-not-allowed" : ""
-                } transition-all`}
-              >
-                <SelectValue placeholder="Select role" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="Admin">Admin</SelectItem>
-                <SelectItem value="User">User</SelectItem>
-                <SelectItem value="Manager">Manager</SelectItem>
-              </SelectContent>
-            </Select>
-          </div> */}
-          {/* address line 1 */}
-
-          <div className="space-y-2">
-            <Label
-              htmlFor="address"
-              className="text-sm font-semibold text-gray-700"
-            >
-              House#, block, lot, apt, suite, unit, building, floor, etc
-              <span className="text-red-500">*</span>
-            </Label>
-            <Input
-              id="address"
-              value={editedProfile?.address_line_1}
-              onChange={(e) =>
-                handleInputChange("address_line_1", e.target.value)
-              }
-              disabled={!isEditing}
-              className={`${
-                !isEditing ? "bg-gray-50 cursor-not-allowed" : ""
-              } transition-all`}
-              placeholder="e.g "
-            />
-          </div>
-
-          <div className="space-y-2">
-            <Label
-              htmlFor="street"
-              className="text-sm font-semibold text-gray-700"
-            >
-              Street address, village, etc
-              <span className="text-red-500">*</span>
-            </Label>
-            <Input
-              id="street"
-              value={editedProfile?.address_street}
-              onChange={(e) =>
-                handleInputChange("address_street", e.target.value)
-              }
-              disabled={!isEditing}
-              className={`${
-                !isEditing ? "bg-gray-50 cursor-not-allowed" : ""
-              } transition-all`}
-              placeholder="e.g "
-            />
-          </div>
-
-          <div className="space-y-2">
-            <Label
-              htmlFor="barangay"
-              className="text-sm font-semibold text-gray-700"
-            >
-              Barangay
-              <span className="text-red-500">*</span>
-            </Label>
-            <Input
-              id="barangay"
-              value={editedProfile?.address_barangay}
-              onChange={(e) =>
-                handleInputChange("address_barangay", e.target.value)
-              }
-              disabled={!isEditing}
-              className={`${
-                !isEditing ? "bg-gray-50 cursor-not-allowed" : ""
-              } transition-all`}
-              placeholder="e.g "
-            />
-          </div>
-
-          <div className="space-y-2">
-            <Label
-              htmlFor="city"
-              className="text-sm font-semibold text-gray-700"
-            >
-              City/Municipality
-              <span className="text-red-500">*</span>
-            </Label>
-            <Input
-              id="city"
-              value={editedProfile?.address_city}
-              onChange={(e) =>
-                handleInputChange("address_city", e.target.value)
-              }
-              disabled={!isEditing}
-              className={`${
-                !isEditing ? "bg-gray-50 cursor-not-allowed" : ""
-              } transition-all`}
-              placeholder="e.g "
-            />
-          </div>
-
-          <div className="space-y-2">
-            <Label
-              htmlFor="province"
-              className="text-sm font-semibold text-gray-700"
-            >
-              Province
-              <span className="text-red-500">*</span>
-            </Label>
-            <Input
-              id="province"
-              value={editedProfile?.address_province}
-              onChange={(e) =>
-                handleInputChange("address_province", e.target.value)
-              }
-              disabled={!isEditing}
-              className={`${
-                !isEditing ? "bg-gray-50 cursor-not-allowed" : ""
-              } transition-all`}
-              placeholder="e.g "
-            />
-          </div>
-
-          <div className="space-y-2">
-            <Label
-              htmlFor="zip-code"
-              className="text-sm font-semibold text-gray-700"
-            >
-              Zip code
-              <span className="text-red-500">*</span>
-            </Label>
-            <Input
-              id="tin"
-              value={editedProfile?.address_zip_code}
-              onChange={(e) =>
-                handleInputChange("address_zip_code", e.target.value)
-              }
-              disabled={!isEditing}
-              className={`${
-                !isEditing ? "bg-gray-50 cursor-not-allowed" : ""
-              } transition-all`}
-              placeholder="e.g "
-            />
-          </div>
-        </div>
-
-        {/* Action Buttons */}
-        {isEditing && (
-          <div className="flex flex-col sm:flex-row gap-4 mt-8 pt-6 border-t">
-            <Button
-              onClick={handleSave}
-              disabled={updateProfile.isPending}
-              className="flex-1 sm:flex-none gap-2"
-              size="lg"
-            >
-              <Save size={18} />
-              {updateProfile.isPending ? "Saving..." : "Save Changes"}
-            </Button>
-            <Button
-              onClick={handleCancel}
-              variant="outline"
-              className="flex-1 sm:flex-none gap-2"
-              size="lg"
-            >
-              <X size={18} />
-              Cancel
-            </Button>
-          </div>
+        {!isLoading && !isError && !isEditing && profile?.role === "admin" && (
+          <Button ref={editButton} onClick={handleEdit} className="h-11 shrink-0 gap-2 rounded-lg">
+            <Edit aria-hidden="true" className="size-4" />Edit Profile
+          </Button>
         )}
-      </div>
+      </header>
+
+      {isLoading ? (
+        <div role="status" className="rounded-2xl border bg-card p-6 text-sm text-muted-foreground">Loading profile...</div>
+      ) : isError ? (
+        <div role="alert" className="space-y-4 rounded-2xl border bg-card p-6">
+          <p className="text-sm text-muted-foreground">Unable to load your profile. Please try again.</p>
+          <Button variant="outline" className="h-11" onClick={() => refetch()}>Try again</Button>
+        </div>
+      ) : !profile ? (
+        <p className="rounded-2xl border bg-card p-6 text-sm text-muted-foreground">No user found.</p>
+      ) : (
+        <form onSubmit={handleSave} className="overflow-hidden rounded-2xl border bg-card">
+          {isEditing && <p className="border-b bg-muted/30 px-5 py-4 text-sm text-muted-foreground sm:px-6">Fields marked <span aria-hidden="true" className="text-destructive">*</span><span className="sr-only">with an asterisk</span> are required.</p>}
+          <div className="divide-y divide-border">
+            {sections.map(({ title, fields }) => (
+              <section key={title} aria-labelledby={`profile-${fields[0].key}`} className="p-5 sm:p-6">
+                <h2 id={`profile-${fields[0].key}`} className="mb-5 text-base font-semibold">{title}</h2>
+                {isEditing ? (
+                  <div className="grid gap-x-6 gap-y-5 sm:grid-cols-2">
+                    {fields.map(({ key, label, required, type, autoComplete, wide }) => (
+                      <div key={key} className={`min-w-0 space-y-2 ${wide ? "sm:col-span-2" : ""}`}>
+                        <Label htmlFor={`profile-field-${key}`} className="text-sm leading-relaxed">
+                          {label}{required && <span aria-hidden="true" className="text-destructive">*</span>}
+                        </Label>
+                        <Input
+                          id={`profile-field-${key}`}
+                          name={key}
+                          type={type || "text"}
+                          autoComplete={autoComplete}
+                          required={required}
+                          autoFocus={key === "first_name"}
+                          disabled={updateProfile.isPending}
+                          value={editedProfile[key] ?? ""}
+                          onChange={(event) => setEditedProfile((previous) => ({ ...previous, [key]: event.target.value }))}
+                          className="h-11 min-w-0 rounded-lg bg-background text-base caret-primary sm:text-sm"
+                        />
+                      </div>
+                    ))}
+                  </div>
+                ) : (
+                  <dl className="grid gap-x-8 gap-y-6 sm:grid-cols-2">
+                    {fields.map(({ key, label, wide }) => (
+                      <div key={key} className={`min-w-0 ${wide ? "sm:col-span-2" : ""}`}>
+                        <dt className="text-sm leading-relaxed text-muted-foreground">{label}</dt>
+                        <dd className={`mt-1 break-words text-sm leading-relaxed ${profile[key] ? "font-medium" : "text-muted-foreground"}`}>{profile[key] || "Not provided"}</dd>
+                      </div>
+                    ))}
+                  </dl>
+                )}
+              </section>
+            ))}
+          </div>
+          {isEditing && (
+            <div className="space-y-4 border-t bg-muted/30 px-5 py-4 sm:px-6">
+              {saveError && <p role="alert" className="break-words text-sm text-destructive">{saveError}</p>}
+              <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+                <Button type="button" onClick={finishEditing} disabled={updateProfile.isPending} variant="outline" className="h-11 gap-2 rounded-lg"><X aria-hidden="true" className="size-4" />Cancel</Button>
+                <Button type="submit" disabled={updateProfile.isPending} className="h-11 gap-2 rounded-lg bg-emerald-700 text-white hover:bg-emerald-800"><Save aria-hidden="true" className="size-4" />{updateProfile.isPending ? "Saving..." : "Save Changes"}</Button>
+              </div>
+            </div>
+          )}
+        </form>
+      )}
     </div>
   );
 };

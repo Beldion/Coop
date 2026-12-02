@@ -146,17 +146,6 @@ function App() {
           />
 
           <Route
-            path="/ledger"
-            element={
-              <ProtectedRoute>
-                <AppLayout>
-                  <LedgerPage />
-                </AppLayout>
-              </ProtectedRoute>
-            }
-          />
-
-          <Route
             path="/profile"
             element={
               <ProtectedRoute>

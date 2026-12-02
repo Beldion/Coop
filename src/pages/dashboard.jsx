@@ -2,21 +2,6 @@ import { ApplyLoanSummary, ApplyLoanSchedule } from "@/components/applyLoanSumma
 import DashboardOverview from "@/components/dashboardOverview";
 import { useMemo, useState } from "react";
 import { Button } from "@/components/ui/button";
-import {
-  Card,
-  CardContent,
-  CardFooter,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
 import { Checkbox } from "@/components/ui/checkbox";
 import {
   Dialog,
@@ -27,7 +12,6 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "@/components/ui/dialog";
-import { Plus, Search, Pencil, Trash2, Edit, Save, X, Eye } from "lucide-react";
 
 import {
   AlertDialog,
@@ -38,26 +22,21 @@ import {
   AlertDialogFooter,
   AlertDialogHeader,
   AlertDialogTitle,
-  AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
 
-import { generateDates, money } from "@/lib/utils";
+import { generateDates } from "@/lib/utils";
 import { toast } from "sonner";
-import { format } from "date-fns";
 import { Label } from "@/components/ui/label";
 import {
   useCreateUserLoan,
   useUserLoans,
   useUserLoanTypes,
-  useCreateLoanPayments,
 } from "@/api/loans";
 import UserSearch from "@/components/userSearch";
 import { TableSkeleton } from "@/components/TableSkeleton";
-import { Link } from "react-router-dom";
 export default function Dashboard() {
   const createUserLoan = useCreateUserLoan();
-  const createLoanPayment = useCreateLoanPayments();
-  const { data, isError, isLoading } = useUserLoanTypes();
+  const { data, isError, isLoading, refetch } = useUserLoanTypes();
 
   const {
     data: loans,
@@ -68,6 +47,8 @@ export default function Dashboard() {
   const [saveConfirm, setSaveConfirm] = useState(false);
 
   const handleCloseDialog = () => {
+    if (createUserLoan.isPending) return;
+    setSaveConfirm(false);
     setSelectedLoanType(null);
   };
 
@@ -93,7 +74,6 @@ export default function Dashboard() {
         loan_type,
       } = selectedLoanType;
 
-      console.log("test", term_months);
       return generateDates(
         service_fee,
         loan_amount,
@@ -105,7 +85,7 @@ export default function Dashboard() {
   }, [selectedLoanType]);
 
   const handleApplyLoan = async () => {
-    if (!selectedLoanType) return;
+    if (!selectedLoanType || createUserLoan.isPending) return;
 
     if (selectedLoanType.accepted !== true) {
       toast.error(
@@ -113,9 +93,9 @@ export default function Dashboard() {
       );
       return;
     }
+    try {
     const res = await createUserLoan.mutateAsync(selectedLoanType);
 
-    console.log("create loan res", res);
     if (res.error) {
       toast.error(res.error.message || "Failed to create loan");
       return;
@@ -125,12 +105,33 @@ export default function Dashboard() {
       setSaveConfirm(false);
     }
 
-    // closed dialog and reset selected loan type
+    } catch (error) {
+      toast.error(error?.message || "Unable to submit your application. Please try again.");
+    }
   };
 
-  if (isLoading) return <TableSkeleton />;
+  if (isLoading) {
+    return (
+      <div role="status" aria-label="Loading dashboard" className="space-y-6">
+        <h1 className="text-2xl font-semibold tracking-tight">Dashboard</h1>
+        <TableSkeleton />
+      </div>
+    );
+  }
 
-  if (isError) return <p>Something went wrong.</p>;
+  if (isError) {
+    return (
+      <section role="alert" className="space-y-4 rounded-xl border p-6">
+        <h1 className="text-2xl font-semibold tracking-tight">Dashboard</h1>
+        <p className="text-sm text-muted-foreground">
+          Unable to load loan packages. Please try again.
+        </p>
+        <Button variant="outline" className="h-11" onClick={() => refetch()}>
+          Try again
+        </Button>
+      </section>
+    );
+  }
 
   return (
     <div className="w-full">
@@ -148,26 +149,20 @@ export default function Dashboard() {
           if (!open) handleCloseDialog();
         }}
       >
-        <DialogContent className="flex max-h-[92dvh] flex-col gap-0 overflow-hidden rounded-2xl p-0 md:max-w-2xl">
+        <DialogContent className="flex max-h-[92dvh] flex-col gap-0 overflow-hidden rounded-2xl p-0 md:max-w-[min(52rem,calc(100%-3rem))] [&_[data-slot=dialog-close]]:size-11">
           <DialogHeader className="shrink-0 gap-2 border-b border-slate-100 px-5 py-5 pr-12 text-left sm:px-6 sm:pr-12 dark:border-slate-800">
-            <div className="flex flex-wrap items-center gap-2">
-              <span className="rounded border border-emerald-100 bg-emerald-50 px-2 py-1 text-[9px] font-semibold uppercase tracking-wide text-emerald-700 dark:border-emerald-900 dark:bg-emerald-950 dark:text-emerald-400">
-                Loan application confirmation
-              </span>
-              <span className="text-[10px] text-slate-400">Cooperative Credit Scheme</span>
-            </div>
             <DialogTitle className="text-xl font-semibold leading-snug tracking-tight sm:text-2xl">
-              Are you sure you want to apply for this loan?
+              Review your loan application
             </DialogTitle>
-            <DialogDescription className="text-xs leading-relaxed text-slate-500 dark:text-slate-400">
+            <DialogDescription className="text-sm leading-relaxed text-muted-foreground">
               Please review the loan terms, deduction breakdown, and payment schedule before proceeding.
             </DialogDescription>
           </DialogHeader>
 
-          <div className="min-h-0 space-y-5 overflow-y-auto p-6">
+          <div className="min-h-0 flex-1 space-y-7 overflow-y-auto overscroll-contain px-5 py-6 sm:px-7">
             <ApplyLoanSummary loan={selectedLoanType} />
             <div className="space-y-4">
-              <Label htmlFor="search" className="text-[10px] font-semibold uppercase tracking-wide">
+              <Label htmlFor="coborrower-search" className="text-sm font-medium">
                 Search for co-borrower (optional)
               </Label>
 
@@ -176,7 +171,7 @@ export default function Dashboard() {
             <ApplyLoanSchedule loan={selectedLoanType} dates={generatedDates} />
 
             <div className="space-y-4">
-              <div className="flex items-start gap-3">
+              <div className="flex items-start gap-3 rounded-xl border border-border bg-muted/30 p-4">
                 <Checkbox
                   id="terms"
                   required
@@ -189,19 +184,14 @@ export default function Dashboard() {
                   }
                 />
 
-                <label htmlFor="terms" className="text-xs leading-5 text-slate-500">
-                  I agree to the
+                <div className="text-sm leading-relaxed text-muted-foreground"><label htmlFor="terms" className="cursor-pointer">
+                  I agree to the</label>{" "}
                   <Dialog>
-                    <DialogTrigger>
-                      <button
-                        type="button"
-                        className="text-blue-600 underline hover:text-blue-800"
-                      >
-                        Terms and Conditions
-                      </button>
+                    <DialogTrigger className="rounded-sm text-primary underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-primary">
+                      Terms and Conditions
                     </DialogTrigger>
 
-                    <DialogContent className="max-w-lg">
+                    <DialogContent className="max-h-[85dvh] overflow-y-auto md:max-w-lg">
                       <DialogHeader>
                         <DialogTitle>Terms and Conditions</DialogTitle>
                         <DialogDescription>
@@ -209,7 +199,7 @@ export default function Dashboard() {
                         </DialogDescription>
                       </DialogHeader>
 
-                      <div className="max-h-[400px] overflow-y-auto text-sm text-gray-700 space-y-3">
+                      <div className="max-h-[400px] overflow-y-auto text-sm text-muted-foreground space-y-3">
                         <p>
                           By using this service, you agree to comply with all
                           applicable rules and policies.
@@ -225,13 +215,13 @@ export default function Dashboard() {
                       </div>
                     </DialogContent>
                   </Dialog>
-                </label>
+                </div>
               </div>
             </div>
 
           </div>
-            <DialogFooter className="m-0 shrink-0 rounded-b-2xl border-t bg-slate-50 px-6 py-4 dark:bg-slate-900">
-              <Button type="button" className="rounded-xl" variant="outline" onClick={handleCloseDialog}>
+            <DialogFooter className="m-0 shrink-0 gap-3 rounded-b-2xl border-t bg-background px-5 py-4 sm:px-7 [&_button]:min-h-12">
+              <Button type="button" className="h-11 rounded-lg" variant="outline" disabled={createUserLoan.isPending} onClick={handleCloseDialog}>
                 Cancel
               </Button>
 
@@ -247,7 +237,7 @@ export default function Dashboard() {
                   setSaveConfirm(true);
                 }}
                 disabled={createUserLoan.isPending}
-                className="rounded-xl bg-emerald-600 px-6 text-white hover:bg-emerald-700"
+                className="h-11 rounded-lg bg-emerald-700 px-6 text-white hover:bg-emerald-800"
               >
                 {createUserLoan.isPending ? "Applying..." : "Apply this Loan"}
               </Button>
@@ -255,24 +245,24 @@ export default function Dashboard() {
         </DialogContent>
       </Dialog>
 
-      <AlertDialog open={saveConfirm} onOpenChange={setSaveConfirm}>
+      <AlertDialog open={saveConfirm} onOpenChange={(open) => { if (!createUserLoan.isPending) setSaveConfirm(open); }}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>Confirm Save?</AlertDialogTitle>
+            <AlertDialogTitle>Submit loan application?</AlertDialogTitle>
             <AlertDialogDescription>
-              Are you sure you want to save these changes?
+              Submit your application for {selectedLoanType?.loan_name}?
             </AlertDialogDescription>
           </AlertDialogHeader>
 
-          <AlertDialogFooter>
+          <AlertDialogFooter className="[&_button]:min-h-11">
             <AlertDialogAction
               disabled={createUserLoan.isPending}
               onClick={handleApplyLoan}
-              className="grey:bg-green-600 bg-green-500 hover:bg-green-600 focus:ring-green-600"
+              className="h-11 bg-emerald-700 text-white hover:bg-emerald-800"
             >
-              {createUserLoan.isPending ? "Applying..." : "Yes"}
+              {createUserLoan.isPending ? "Applying..." : "Submit application"}
             </AlertDialogAction>
-            <AlertDialogCancel>No</AlertDialogCancel>
+            <AlertDialogCancel disabled={createUserLoan.isPending}>Back to review</AlertDialogCancel>
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>

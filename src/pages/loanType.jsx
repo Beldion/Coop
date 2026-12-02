@@ -53,7 +53,7 @@ import {
 } from "@/api/loanType";
 
 export function LoanType() {
-  const { data: loanTypes, isError, isLoading } = useAllLoanTypes();
+  const { data: loanTypes, isError, isLoading, refetch } = useAllLoanTypes();
   const updateArchive = useArchiveLoanTypes();
   const createLoanType = useCreateLoanTypes();
   const createSpecialPaymentDates = useCreateSpecialPaymentDates();
@@ -313,19 +313,19 @@ export function LoanType() {
 
   const today = getTodayDate();
 
-  if (isLoading) return <p>Loading...</p>;
-  if (isError) return <p>Something went wrong</p>;
+  if (isLoading) return <div role="status" className="space-y-4"><h1 className="text-2xl font-semibold tracking-tight">Loans</h1><p className="text-sm text-muted-foreground">Loading loan packages...</p></div>;
+  if (isError) return <section role="alert" className="space-y-4 rounded-xl border p-6"><h1 className="text-2xl font-semibold tracking-tight">Loans</h1><p className="text-sm text-muted-foreground">Unable to load loan packages. Please try again.</p><Button className="h-11" variant="outline" onClick={() => refetch()}>Try again</Button></section>;
 
   return (
-    <div className="space-y-6">
-      <div className="flex items-center justify-between">
+    <div className="min-w-0 w-full space-y-8">
+      <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h1 className="text-3xl font-bold">Loans</h1>
-          <p className="text-muted-foreground mt-1">
+          <h1 className="text-2xl font-semibold tracking-tight">Loans</h1>
+          <p className="mt-2 text-sm text-muted-foreground">
             Manage loan packages, interest terms, service fees, and disbursements
           </p>
         </div>
-        <Button className="rounded-lg bg-slate-900 text-white hover:bg-slate-800 dark:bg-slate-100 dark:text-slate-900" onClick={() => handleOpenDialog()}>
+        <Button className="h-11 shrink-0 rounded-lg bg-slate-900 text-white hover:bg-slate-800 dark:bg-slate-100 dark:text-slate-900" onClick={() => handleOpenDialog()}>
           <Plus className="h-4 w-4 mr-2" />
           Create Loan
         </Button>
@@ -334,7 +334,7 @@ export function LoanType() {
       <LoanCatalog loans={loanTypes} onView={handleViewDialog} onDelete={handleDelete} pending={updateArchive.isPending} />
 
       <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
-        <DialogContent className="flex max-h-[92dvh] flex-col gap-0 overflow-hidden rounded-2xl p-0 md:max-w-2xl">
+        <DialogContent initialFocus={false} className="flex max-h-[92dvh] flex-col gap-0 overflow-hidden rounded-2xl p-0 md:max-w-2xl [&>[data-slot=dialog-close]]:top-3 [&>[data-slot=dialog-close]]:right-3 [&>[data-slot=dialog-close]]:size-11">
           <CreateLoanForm data={formData} onChange={handleOnChange} setData={setFormData} dates={generatedDates} today={today} onSubmit={handleSubmit} onConfirm={saveConfirmHandler} onCancel={handleCloseDialog} pending={createLoanType.isPending || createSpecialPaymentDates.isPending} />
         </DialogContent>
       </Dialog>
@@ -351,24 +351,24 @@ export function LoanType() {
       </Dialog>
 
       <AlertDialog open={saveConfirm} onOpenChange={setSaveConfirm}>
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>Confirm Save?</AlertDialogTitle>
+        <AlertDialogContent className="max-h-[90dvh] overflow-y-auto rounded-2xl p-5 sm:p-6">
+          <AlertDialogHeader className="place-items-start text-left">
+            <AlertDialogTitle className="text-lg font-semibold">Confirm Save?</AlertDialogTitle>
             <AlertDialogDescription>
               Are you sure you want to save these changes?
             </AlertDialogDescription>
           </AlertDialogHeader>
 
-          <AlertDialogFooter>
+          <AlertDialogFooter className="-mx-5 -mb-5 mt-2 rounded-b-2xl p-5 sm:-mx-6 sm:-mb-6 sm:px-6 [&_button]:h-11">
+            <AlertDialogCancel>No</AlertDialogCancel>
             <AlertDialogAction
               disabled={createLoanType.isPending}
               type="submit"
               form="loan-type-form"
-              className="grey:bg-green-600 bg-green-500 hover:bg-green-600 focus:ring-green-600"
+              className="h-11 bg-emerald-700 text-white hover:bg-emerald-800"
             >
               {createLoanType.isPending ? "Applying..." : "Yes"}
             </AlertDialogAction>
-            <AlertDialogCancel>No</AlertDialogCancel>
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
