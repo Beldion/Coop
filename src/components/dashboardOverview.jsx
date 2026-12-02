@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { createElement, useState } from "react";
 import {
   BadgeCheck,
   CalendarDays,
@@ -23,11 +23,11 @@ import { money } from "@/lib/utils";
 function Badge({ status }) {
   const color =
     status === "approved"
-      ? "border-emerald-200 bg-emerald-50 text-emerald-700 dark:bg-emerald-950"
+      ? "border-emerald-200 bg-emerald-50 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300"
       : status === "pending"
-        ? "border-amber-200 bg-amber-50 text-amber-700 dark:bg-amber-950"
+        ? "border-amber-200 bg-amber-50 text-amber-700 dark:bg-amber-950 dark:text-amber-300"
         : status === "rejected"
-          ? "border-rose-200 bg-rose-50 text-rose-600 dark:bg-rose-950"
+          ? "border-rose-200 bg-rose-50 text-rose-600 dark:bg-rose-950 dark:text-rose-300"
           : "border-slate-200 bg-slate-100 text-slate-600 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300";
   return (
     <span
@@ -42,9 +42,9 @@ function Badge({ status }) {
 }
 
 const panel =
-  "overflow-hidden rounded-2xl border border-slate-200/80 bg-card shadow-sm dark:border-slate-800";
+  "overflow-hidden rounded-2xl border border-slate-200/80 bg-card dark:border-slate-800";
 const table =
-  "min-w-[680px] text-xs [&_th]:h-12 [&_th]:px-5 [&_th]:text-sm [&_th]:font-medium [&_th]:uppercase [&_th]:tracking-wide [&_th]:text-slate-500 [&_td]:px-5 [&_td]:py-4 [&_tr]:border-slate-100 dark:[&_tr]:border-slate-800";
+  "min-w-[680px] text-sm [&_th]:h-12 [&_th]:px-5 [&_th]:text-sm [&_th]:font-medium [&_th]:text-muted-foreground [&_td]:px-5 [&_td]:py-4 [&_tr]:border-slate-100 dark:[&_tr]:border-slate-800";
 
 export default function DashboardOverview({
   packages = [],
@@ -97,15 +97,15 @@ export default function DashboardOverview({
           ),
         ),
       detail: "Original principal of approved loans",
-      Icon: CircleDollarSign,
-      color: "bg-emerald-50 text-emerald-600 dark:bg-emerald-950",
+      icon: CircleDollarSign,
+      color: "bg-emerald-50 text-emerald-600 dark:bg-emerald-950 dark:text-emerald-300",
     },
     {
       title: "Approved Loans",
       value: unavailable || approved.length,
       detail: "Approved applications",
-      Icon: BadgeCheck,
-      color: "bg-blue-50 text-blue-600 dark:bg-blue-950",
+      icon: BadgeCheck,
+      color: "bg-blue-50 text-blue-600 dark:bg-blue-950 dark:text-blue-300",
     },
     {
       title: "Pending Co-borrowers",
@@ -113,62 +113,63 @@ export default function DashboardOverview({
         unavailable ||
         `${pendingCo.length} ${pendingCo.length === 1 ? "Action" : "Actions"}`,
       detail: "Awaiting co-borrower confirmation",
-      Icon: Clock,
-      color: "bg-amber-50 text-amber-600 dark:bg-amber-950",
+      icon: Clock,
+      color: "bg-amber-50 text-amber-600 dark:bg-amber-950 dark:text-amber-300",
     },
     {
       title: "Pending Applications",
       value:
         unavailable || loans.filter((loan) => loan.status === "pending").length,
       detail: "Awaiting loan approval",
-      Icon: CalendarDays,
-      color: "bg-purple-50 text-purple-600 dark:bg-purple-950",
+      icon: CalendarDays,
+      color: "bg-purple-50 text-purple-600 dark:bg-purple-950 dark:text-purple-300",
     },
   ];
 
   return (
-    <div className="space-y-6">
+    <div className="min-w-0 space-y-8">
+      <h1 className="text-2xl font-semibold tracking-tight">Dashboard</h1>
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        {summaries.map(({ title, value, detail, Icon, color }) => (
-          <section key={title} className={`${panel} min-w-0 p-4`}>
+        {summaries.map(({ title, value, detail, icon, color }) => (
+          <section key={title} className={`${panel} min-w-0 p-5`}>
             <div className="mb-3 flex items-start justify-between gap-3">
-              <h2 className="max-w-32 text-sm uppercase tracking-wide text-slate-500 dark:text-slate-400">
+              <h2 className="text-sm font-medium text-muted-foreground dark:text-muted-foreground">
                 {title}
               </h2>
               <span className={`rounded-lg p-1.5 ${color}`}>
-                <Icon className="size-3.5" />
+                {createElement(icon, { className: "size-4", "aria-hidden": true })}
               </span>
             </div>
             <p className="break-words text-xl font-semibold tracking-tight tabular-nums">
               {value}
             </p>
-            <p className="mt-1 text-sm text-slate-400">{detail}</p>
+            <p className="mt-1 text-sm text-muted-foreground">{detail}</p>
           </section>
         ))}
       </div>
 
       <section className={panel}>
-        <div className="flex flex-col gap-4 p-5 lg:flex-row lg:items-center lg:justify-between">
+        <div className="flex flex-col gap-5 p-5 sm:p-6">
           <div>
             <h2 className="text-xl font-semibold">Available Loans</h2>
-            <p className="mt-1 text-md text-slate-500">
+            <p className="mt-1 text-sm text-muted-foreground">
               Explore cooperative loan packages for your next application
             </p>
           </div>
-          <div className="flex gap-2">
-            <div className="relative min-w-0 flex-1">
-              <Search className="absolute left-3 top-2.5 size-3 text-slate-400" />
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
+            <div className="relative min-w-0 flex-1 sm:max-w-sm">
+              <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
               <Input
                 aria-label="Search loan packages"
                 value={search}
                 onChange={(event) => setSearch(event.target.value)}
                 placeholder="Search packages..."
-                className="h-8 rounded-full pl-8 text-xs lg:w-52"
+                className="h-11 rounded-lg pl-10 caret-primary"
               />
             </div>
             <select
               aria-label="Filter loan type"
-              className="h-8 rounded-full border bg-background px-3 text-sm"
+              className="h-11 min-w-0 rounded-lg border border-input bg-background px-3 text-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
               value={type}
               onChange={(event) => setType(event.target.value)}
             >
@@ -185,7 +186,7 @@ export default function DashboardOverview({
             </select>
           </div>
         </div>
-        <Table className={table}>
+        <Table aria-label="Available loans" className={table}>
           <TableHeader className="bg-slate-50/70 dark:bg-slate-900/50">
             <TableRow>
               <TableHead>Amount</TableHead>
@@ -207,12 +208,12 @@ export default function DashboardOverview({
                 </TableCell>
                 <TableCell>
                   <span
-                    className={`rounded-full border px-2 py-0.5 text-sm ${item.loan_type === "Member" ? "border-emerald-100 bg-emerald-50 text-emerald-700 dark:bg-emerald-950" : "border-blue-100 bg-blue-50 text-blue-600 dark:bg-blue-950"}`}
+                    className={`rounded-full border px-2 py-0.5 text-sm ${item.loan_type === "Member" ? "border-emerald-100 bg-emerald-50 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300" : "border-blue-100 bg-blue-50 text-blue-600 dark:bg-blue-950 dark:text-blue-300"}`}
                   >
                     {item.loan_type}
                   </span>
                 </TableCell>
-                <TableCell className="text-sm text-slate-500">
+                <TableCell className="text-sm text-muted-foreground">
                   {item.interest_rate}% interest
                   <br />
                   Term: {item.term_months}
@@ -224,7 +225,7 @@ export default function DashboardOverview({
                   {(!item.isStatus || item.isStatus === "rejected") && (
                     <Button
                       onClick={() => onApply(item)}
-                      className="h-7 rounded-lg bg-emerald-600 px-3 text-sm text-white hover:bg-emerald-700"
+                      className="h-11 rounded-lg bg-emerald-700 px-3 text-sm text-white hover:bg-emerald-800"
                     >
                       Apply Now
                     </Button>
@@ -236,9 +237,10 @@ export default function DashboardOverview({
               <TableRow>
                 <TableCell
                   colSpan={6}
-                  className="h-24 text-center text-muted-foreground"
+                  className="h-32 whitespace-normal text-center text-muted-foreground"
                 >
-                  No loan packages found.
+                  <p>No loan packages found.</p>
+                  {(search || type !== "all") && <Button variant="link" className="mt-2 h-11" onClick={() => { setSearch(""); setType("all"); }}>Clear filters</Button>}
                 </TableCell>
               </TableRow>
             )}
@@ -247,16 +249,16 @@ export default function DashboardOverview({
       </section>
 
       <section className={panel}>
-        <div className="flex flex-col gap-4 p-5 lg:flex-row lg:items-center lg:justify-between">
+        <div className="flex flex-col gap-5 p-5 sm:p-6">
           <div>
             <h2 className="text-xl font-semibold">Your Loans</h2>
-            <p className="mt-1 text-md text-slate-500">
+            <p className="mt-1 text-sm text-muted-foreground">
               Track your submitted loan requests and their approval progress
             </p>
           </div>
           <div
-            aria-label="Filter your loans"
-            className="flex flex-wrap gap-1 rounded-xl bg-slate-100 p-1 dark:bg-slate-900"
+            role="group" aria-label="Filter your loans"
+            className="flex w-fit max-w-full flex-wrap gap-1 rounded-xl bg-slate-100 p-1 dark:bg-slate-900"
           >
             {["all", "approved", "pending", "rejected"].map((value) => (
               <button
@@ -267,7 +269,7 @@ export default function DashboardOverview({
                   setStatus(value);
                   setPage(1);
                 }}
-                className={`rounded-lg px-2.5 py-1.5 text-sm capitalize ${status === value ? "bg-background text-foreground shadow-sm" : "text-slate-500"}`}
+                className={`min-h-11 rounded-lg px-3 py-2 text-sm capitalize transition-colors hover:bg-background focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary ${status === value ? "bg-background text-foreground shadow-sm" : "text-muted-foreground"}`}
               >
                 {value} (
                 {value === "all"
@@ -278,7 +280,7 @@ export default function DashboardOverview({
             ))}
           </div>
         </div>
-        <Table className={table}>
+        <Table aria-label="Your loans" aria-busy={loansLoading} className={table}>
           <TableHeader className="bg-slate-50/70 dark:bg-slate-900/50">
             <TableRow>
               {[
@@ -313,7 +315,7 @@ export default function DashboardOverview({
                   <TableCell>
                     {loan.coborrower ? (
                       <div className="flex items-center gap-2">
-                        <span className="flex size-6 shrink-0 items-center justify-center rounded-full bg-slate-100 text-[9px] text-slate-500 dark:bg-slate-800">
+                        <span className="flex size-6 shrink-0 items-center justify-center rounded-full bg-slate-100 text-[9px] text-muted-foreground dark:bg-slate-800">
                           {[
                             loan.coborrower.first_name,
                             loan.coborrower.last_name,
@@ -333,7 +335,7 @@ export default function DashboardOverview({
                         </span>
                       </div>
                     ) : (
-                      <span className="text-sm italic text-slate-400">
+                      <span className="text-sm italic text-muted-foreground">
                         Not Assigned
                       </span>
                     )}
@@ -342,13 +344,13 @@ export default function DashboardOverview({
                     {loan.coborrower ? (
                       <Badge status={loan.coborrower_status} />
                     ) : (
-                      <span className="text-slate-400">—</span>
+                      <span className="text-muted-foreground">—</span>
                     )}
                   </TableCell>
                   <TableCell>
                     <Badge status={loan.status} />
                   </TableCell>
-                  <TableCell className="text-sm text-slate-500">
+                  <TableCell className="text-sm text-muted-foreground">
                     {loan.created_at &&
                     !Number.isNaN(new Date(loan.created_at).getTime())
                       ? new Date(loan.created_at).toLocaleDateString("en-US", {
@@ -362,7 +364,7 @@ export default function DashboardOverview({
                     <Link
                       to={`/loans/${loan.id}`}
                       aria-label={`View ${loan.loan_type?.loan_name || "loan"} details`}
-                      className="inline-flex size-8 items-center justify-center rounded-lg text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800"
+                      className="inline-flex size-11 items-center justify-center rounded-lg text-muted-foreground focus-visible:outline-2 focus-visible:outline-primary hover:bg-slate-100 dark:hover:bg-slate-800"
                     >
                       <Eye className="size-3.5" />
                     </Link>
@@ -373,7 +375,7 @@ export default function DashboardOverview({
               <TableRow>
                 <TableCell
                   colSpan={8}
-                  className="h-24 text-center text-muted-foreground"
+                  className="h-32 whitespace-normal text-center text-muted-foreground"
                 >
                   {loansLoading
                     ? "Loading your loans…"
@@ -385,15 +387,15 @@ export default function DashboardOverview({
             )}
           </TableBody>
         </Table>
-        <div className="flex items-center justify-between gap-3 border-t border-slate-100 bg-slate-50/50 px-5 py-3 dark:border-slate-800 dark:bg-slate-900/30">
-          <p className="text-sm text-slate-500">
+        <div className="flex flex-col gap-4 border-t sm:flex-row sm:items-center sm:justify-between border-slate-100 bg-slate-50/50 px-5 py-3 dark:border-slate-800 dark:bg-slate-900/30">
+          <p className="text-sm text-muted-foreground">
             Showing {unavailable ? 0 : visibleLoans.length} of{" "}
             {filteredLoans.length} loan applications
           </p>
           <div className="flex gap-2">
             <Button
               variant="outline"
-              className="h-6 rounded-lg text-sm"
+              className="h-11 rounded-lg px-4 text-sm disabled:opacity-60"
               disabled={currentPage === 1 || Boolean(unavailable)}
               onClick={() => setPage(currentPage - 1)}
             >
@@ -401,7 +403,7 @@ export default function DashboardOverview({
             </Button>
             <Button
               variant="outline"
-              className="h-6 rounded-lg text-sm"
+              className="h-11 rounded-lg px-4 text-sm disabled:opacity-60"
               disabled={currentPage >= pages || Boolean(unavailable)}
               onClick={() => setPage(currentPage + 1)}
             >

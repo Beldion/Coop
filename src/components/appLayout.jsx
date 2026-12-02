@@ -1,6 +1,5 @@
 import { useState } from "react";
 import { Link, useLocation } from "react-router-dom";
-import { useAuthStore } from "@/store/useStore";
 
 import { Button } from "./ui/button";
 import {
@@ -52,7 +51,7 @@ const navigation = [
     role: "admin",
   },
   {
-    name: "Loan Applications",
+    name: "Approvals",
     href: "/approvals",
     icon: Files,
     role: "approver",

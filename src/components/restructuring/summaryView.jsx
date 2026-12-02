@@ -5,7 +5,6 @@ import {
   CreditCard,
   Receipt,
   ArrowRight,
-  FileDown,
 } from "lucide-react";
 import {
   Dialog,
@@ -19,10 +18,10 @@ import { money } from "@/lib/utils";
 
 function Row({ label, value, accent = "" }) {
   return (
-    <div className="flex items-center justify-between gap-4 text-sm">
+    <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-2 text-sm">
       <span className="text-muted-foreground">{label}</span>
       <span
-        className={`shrink-0 font-mono font-semibold tabular-nums ${accent}`}
+        className={`min-w-0 break-words font-semibold tabular-nums ${accent}`}
       >
         {value}
       </span>
@@ -43,17 +42,13 @@ export default function SummaryView({
   const schedule = Array.isArray(dates) ? dates : [];
   const member = loan?.loan_type?.loan_type === "Member";
   const associate = loan?.loan_type?.loan_type === "Associate";
-  const panel = "flex flex-col rounded-xl border bg-background p-4 shadow-sm";
+  const panel = "flex flex-col rounded-xl border bg-background p-4";
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="restructure-summary flex max-h-[94dvh] flex-col gap-0 overflow-hidden rounded-2xl p-0 md:max-w-5xl">
-        <div className="h-1 shrink-0 bg-gradient-to-r from-emerald-500 via-teal-500 to-indigo-600" />
-        <DialogHeader className="shrink-0 gap-2 border-b px-5 py-5 pr-12">
-          <div className="flex flex-wrap items-center gap-2 text-[12px]">
-            <span className="rounded-full border border-emerald-200 bg-emerald-50 px-2 py-0.5 font-medium uppercase text-emerald-700 dark:border-emerald-900 dark:bg-emerald-950 dark:text-emerald-300">
-              • Loan restructuring • Re-amortization proposal
-            </span>
-            <span className="break-all font-mono text-slate-400">
+        <DialogHeader className="shrink-0 gap-2 border-b px-5 py-5 pr-12 text-left">
+          <div className="flex flex-wrap items-center gap-2 text-sm">
+            <span className="break-all text-muted-foreground">
               Note Ref: {loan?.id ?? "—"}
             </span>
             <span className="rounded bg-muted px-2 py-1 text-muted-foreground">
@@ -70,14 +65,14 @@ export default function SummaryView({
           <DialogTitle className="text-xl font-semibold tracking-tight">
             Loan Restructuring Summary &amp; New Schedule
           </DialogTitle>
-          <DialogDescription className="max-w-3xl text-xs leading-relaxed">
+          <DialogDescription className="max-w-3xl text-sm leading-relaxed">
             Review the updated capital terms, cash-out offset adjustments,
             deduction breakdowns, and proposed semi-monthly amortization
             schedule.
           </DialogDescription>
         </DialogHeader>
         <div className="summary-scroll min-h-0 space-y-5 overflow-y-auto bg-slate-50/60 p-5 dark:bg-slate-950/30">
-          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+          <div className="grid gap-4 sm:grid-cols-2">
             {[
               [
                 Banknote,
@@ -90,7 +85,7 @@ export default function SummaryView({
                 Wallet,
                 "Net cash released",
                 data.netCash,
-                "text-emerald-600 dark:text-emerald-400",
+                "text-emerald-700 dark:text-emerald-400",
                 "border-emerald-200 dark:border-emerald-900",
               ],
               [
@@ -104,22 +99,22 @@ export default function SummaryView({
                 Receipt,
                 "Total to repay",
                 data.totalRepay,
-                "text-amber-600 dark:text-amber-400",
+                "text-amber-700 dark:text-amber-400",
                 "border-amber-200 dark:border-amber-900",
               ],
             ].map(([Icon, title, value, color, border]) => (
               <div
                 key={title}
-                className={`flex items-center gap-3 rounded-xl border bg-background p-3.5 shadow-sm ${border} ${color}`}
+                className={`flex items-center gap-3 rounded-xl border bg-background p-3.5 ${border} ${color}`}
               >
                 <div className="flex size-10 shrink-0 items-center justify-center rounded-xl border border-current/10 bg-current/5">
                   {createElement(Icon, { className: "size-5" })}
                 </div>
                 <div className="min-w-0">
-                  <p className="text-[12px] font-semibold uppercase tracking-wide">
+                  <p className="text-sm font-semibold uppercase tracking-wide">
                     {title}
                   </p>
-                  <p className="mt-1 break-words font-mono text-2xl font-semibold tabular-nums">
+                  <p className="mt-1 break-words text-2xl font-semibold tabular-nums">
                     {money(value ?? 0)}
                   </p>
                 </div>
@@ -130,11 +125,11 @@ export default function SummaryView({
             <section className={panel}>
               <div className="mb-3 border-b pb-3">
                 <div className="flex items-center justify-between gap-2">
-                  <h3 className="text-md font-semibold">
+                  <h3 className="text-sm font-semibold">
                     <span className="mr-2 text-emerald-500">●</span>Cash Out
                     Deductions
                   </h3>
-                  <span className="rounded bg-muted px-2 py-0.5 text-[12px] text-muted-foreground">
+                  <span className="rounded bg-muted px-2 py-0.5 text-sm text-muted-foreground">
                     Disbursement Offset
                   </span>
                 </div>
@@ -174,9 +169,9 @@ export default function SummaryView({
                   <Row
                     label="Net Cash Released"
                     value={money(data.netCash)}
-                    accent="text-lg text-emerald-600"
+                    accent="text-lg text-emerald-700"
                   />
-                  <p className="mt-1 text-sm text-slate-400">
+                  <p className="mt-1 text-sm text-muted-foreground">
                     Amount available after cash-out deductions.
                   </p>
                 </div>
@@ -185,15 +180,15 @@ export default function SummaryView({
             <section className={panel}>
               <div className="mb-3 border-b pb-3">
                 <div className="flex items-center justify-between">
-                  <h3 className="text-md font-semibold">
+                  <h3 className="text-sm font-semibold">
                     <span className="mr-2 text-indigo-500">●</span>Amount to
                     Repay
                   </h3>
-                  <span className="rounded bg-indigo-50 px-2 py-0.5 text-[12px] text-indigo-600 dark:bg-indigo-950 dark:text-indigo-300">
+                  <span className="rounded bg-indigo-50 px-2 py-0.5 text-sm text-indigo-600 dark:bg-indigo-950 dark:text-indigo-300">
                     {data.term} Terms
                   </span>
                 </div>
-                <p className="mt-1 text- text-muted-foreground">
+                <p className="mt-1 text-sm text-muted-foreground">
                   Capital and charges used in the repayment calculation.
                 </p>
               </div>
@@ -238,18 +233,18 @@ export default function SummaryView({
                 <h3 className="text-lg font-semibold">
                   New Restructured Payment Schedule
                 </h3>
-                <span className="rounded-full bg-emerald-100 px-2 py-1 text-[11px] font-medium text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300">
+                <span className="rounded-full bg-emerald-100 px-2 py-1 text-sm font-medium text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300">
                   {schedule.length} Semi-Monthly Cycles
                 </span>
               </div>
-              <p className="mt-1 text-md text-muted-foreground">
+              <p className="mt-1 text-sm text-muted-foreground">
                 Proposed amortization calendar with revised due dates and
                 installment obligations.
               </p>
             </div>
             <div className="overflow-x-auto">
-              <table className="w-full min-w-[540px] text-left text-sm">
-                <thead className="border-b bg-slate-50 text-sm uppercase tracking-wide text-slate-500 dark:bg-slate-900">
+              <table aria-label="Proposed repayment schedule" className="w-full min-w-[540px] text-left text-sm">
+                <thead className="border-b bg-slate-50 text-sm text-muted-foreground dark:bg-slate-900">
                   <tr>
                     <th className="px-4 py-3">#</th>
                     <th className="px-4 py-3">Due date</th>
@@ -262,11 +257,11 @@ export default function SummaryView({
                     const [date, amount] = String(entry).split(" - ");
                     return (
                       <tr key={index}>
-                        <td className="px-4 py-3 font-mono text-slate-400">
+                        <td className="px-4 py-3 text-muted-foreground">
                           {String(index + 1).padStart(2, "0")}
                         </td>
                         <td className="px-4 py-3">{date}</td>
-                        <td className="px-4 py-3 font-mono font-semibold tabular-nums">
+                        <td className="px-4 py-3 font-semibold tabular-nums">
                           {amount?.trim() || "—"}
                         </td>
                         <td className="px-4 py-2 text-right">
@@ -293,10 +288,10 @@ export default function SummaryView({
           </section>
         </div>
         <div className="summary-actions flex shrink-0 flex-wrap items-center justify-between gap-3 border-t bg-background px-5 py-3">
-          <div className="ml-auto flex flex-wrap gap-2">
+          <div className="flex w-full flex-col gap-2 sm:ml-auto sm:w-auto sm:flex-row sm:flex-wrap">
             <Button
               variant="outline"
-              className="h-9 rounded-xl text-sm"
+              className="h-11 rounded-lg text-sm"
               onClick={() => {
                 onOpenChange(false);
                 onBack?.();
@@ -306,7 +301,7 @@ export default function SummaryView({
             </Button>
             <Button
               disabled={!loan || pending}
-              className="h-9 rounded-xl bg-emerald-600 text-sm text-white hover:bg-emerald-700"
+              className="h-11 rounded-lg bg-emerald-700 text-sm text-white hover:bg-emerald-800"
               onClick={onConfirm}
             >
               Confirm &amp; Apply Restructuring

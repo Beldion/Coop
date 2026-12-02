@@ -96,7 +96,7 @@ export default function Restructuring() {
     setPage(1);
   };
   const selectClass =
-    "h-10 min-w-36 rounded-lg border bg-background px-3 text-xs text-slate-600 dark:text-slate-300";
+    "h-11 min-w-0 rounded-lg border border-input bg-background px-3 text-sm text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary";
   const openReview = (loan) => {
     setSelectedLoan(loan);
     setDetailsOpen(true);
@@ -114,33 +114,33 @@ export default function Restructuring() {
       value: money(totalBalance),
       detail: "Across the filtered accounts",
       Icon: Wallet,
-      tone: "text-emerald-600 bg-emerald-50 dark:bg-emerald-950",
+      tone: "text-emerald-700 bg-emerald-50 dark:bg-emerald-950 dark:text-emerald-300",
     },
     {
       label: "Approved accounts",
       value: `${approved} loans`,
       detail: "With approved loan status",
       Icon: BadgeCheck,
-      tone: "text-teal-600 bg-teal-50 dark:bg-teal-950",
+      tone: "text-teal-600 bg-teal-50 dark:bg-teal-950 dark:text-teal-300",
     },
     {
       label: "Original loan amounts",
       value: money(totalPrincipal),
       detail: "Total principal in this queue",
       Icon: FileClock,
-      tone: "text-amber-600 bg-amber-50 dark:bg-amber-950",
+      tone: "text-amber-700 bg-amber-50 dark:bg-amber-950 dark:text-amber-300",
     },
   ];
 
   return (
-    <div className="space-y-6">
+    <div className="min-w-0 w-full space-y-8">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
           <div className="flex flex-wrap items-center gap-3">
-            <h1 className="text-2xl font-bold tracking-tight">
+            <h1 className="text-2xl font-semibold tracking-tight">
               Loan Restructuring
             </h1>
-            <span className="rounded-full border bg-slate-50 px-2 py-0.5 text-[10px] text-slate-500 dark:bg-slate-900">
+            <span className="rounded-full border bg-slate-50 px-2 py-0.5 text-sm text-muted-foreground dark:bg-slate-900">
               Active Queue
             </span>
           </div>
@@ -152,7 +152,7 @@ export default function Restructuring() {
         <Button
           variant="outline"
           disabled={isFetching || isError || !filtered.length}
-          className="h-9 rounded-lg text-xs"
+          className="h-11 rounded-lg text-sm"
           onClick={() =>
             exportToCSV(
               sorted.map((loan) => ({
@@ -176,21 +176,21 @@ export default function Restructuring() {
         {metrics.map(({ label, value, detail, Icon, tone }) => (
           <section
             key={label}
-            className="flex items-center justify-between gap-3 rounded-xl border bg-background p-4"
+            className="flex items-center justify-between gap-3 rounded-xl border bg-background p-5"
           >
             <div className="min-w-0">
-              <p className="max-w-40 text-[10px] uppercase tracking-wider text-slate-500">
+              <p className="text-sm font-medium text-muted-foreground">
                 {label}
               </p>
               <p className="mt-2 break-words text-2xl font-semibold tracking-tight tabular-nums">
                 {isLoading || isError ? "—" : value}
               </p>
-              <p className="mt-2 text-[10px] text-slate-400">{detail}</p>
+              <p className="mt-2 text-sm text-muted-foreground">{detail}</p>
             </div>
             <div
               className={`flex size-9 shrink-0 items-center justify-center rounded-lg border border-current/10 ${tone}`}
             >
-              {createElement(Icon, { className: "size-4" })}
+              {createElement(Icon, { className: "size-4", "aria-hidden": true })}
             </div>
           </section>
         ))}
@@ -200,39 +200,39 @@ export default function Restructuring() {
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
               <div className="flex flex-wrap items-center gap-2">
-                <h2 className="text-base font-semibold tracking-tight">
+                <h2 className="text-xl font-semibold tracking-tight">
                   Restructuring List
                 </h2>
-                <span className="rounded-full border bg-slate-50 px-2 py-0.5 text-[10px] text-slate-500 dark:bg-slate-900">
+                <span className="rounded-full border bg-slate-50 px-2 py-0.5 text-sm text-muted-foreground dark:bg-slate-900">
                   {filtered.length} candidates
                 </span>
               </div>
-              <p className="mt-1 text-xs text-muted-foreground">
+              <p className="mt-1 text-sm text-muted-foreground">
                 Select a member loan to review the schedule and prepare revised
                 repayment terms.
               </p>
             </div>
             <Button
               variant="outline"
-              className="h-8 rounded-lg text-[11px]"
+              className="h-11 rounded-lg text-sm"
               disabled={isFetching}
               onClick={() => refetch()}
             >
               <RefreshCw
-                className={`size-3 ${isFetching ? "animate-spin" : ""}`}
+                className={`size-3 ${isFetching ? "motion-safe:animate-spin" : ""}`}
               />
               Refresh Queue
             </Button>
           </div>
-          <div className="flex flex-wrap gap-2">
-            <div className="relative min-w-56 flex-1">
-              <Search className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-slate-400" />
+          <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+            <div className="relative min-w-0 sm:col-span-2 xl:col-span-4">
+              <Search className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
               <Input
                 aria-label="Search member or loan ID"
                 placeholder="Search member or loan ID..."
                 value={search}
                 onChange={changeFilter(setSearch)}
-                className="h-10 rounded-lg pl-9 text-xs"
+                className="h-11 rounded-lg pl-10 caret-primary text-sm"
               />
             </div>
             <select
@@ -286,7 +286,7 @@ export default function Restructuring() {
             </select>
             <Button
               variant="ghost"
-              className="h-10 text-xs text-slate-500"
+              className="h-11 text-sm text-muted-foreground"
               onClick={() => {
                 setSearch("");
                 setType("");
@@ -302,7 +302,7 @@ export default function Restructuring() {
           </div>
         </div>
         <div className="overflow-x-auto" aria-busy={isFetching}>
-          <table className="w-full min-w-[950px] text-left text-xs">
+          <table aria-label="Restructuring candidates" className="w-full min-w-[950px] text-left text-sm">
             <thead className="border-y bg-slate-50/80 dark:bg-slate-900/60">
               <tr>
                 {[
@@ -316,7 +316,7 @@ export default function Restructuring() {
                 ].map(([label, key]) => (
                   <th
                     key={label}
-                    className="px-5 py-4 text-[10px] font-medium uppercase tracking-wide text-slate-500"
+                    className="px-5 py-4 text-sm font-medium text-muted-foreground"
                     aria-sort={
                       key && sort.key === key
                         ? sort.direction === 1
@@ -327,7 +327,7 @@ export default function Restructuring() {
                   >
                     {key ? (
                       <button
-                        className="flex items-center gap-2 text-left uppercase"
+                        type="button" className="flex min-h-11 items-center gap-2 rounded-sm text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
                         onClick={() => toggleSort(key)}
                       >
                         {label}
@@ -383,7 +383,7 @@ export default function Restructuring() {
                           {money(original)}
                         </p>
                         <p
-                          className="mt-1 max-w-36 truncate font-mono text-[9px] text-slate-400"
+                          className="mt-1 max-w-36 truncate text-sm text-muted-foreground"
                           title={String(loan.id)}
                         >
                           ID: #{loan.id}
@@ -392,20 +392,20 @@ export default function Restructuring() {
                       <td className="px-5 py-5">
                         <div className="flex items-center gap-3">
                           <span
-                            className={`flex size-8 shrink-0 items-center justify-center rounded-full border text-[10px] font-semibold ${colors[index % colors.length]}`}
+                            className={`flex size-8 shrink-0 items-center justify-center rounded-full border text-sm font-semibold ${colors[index % colors.length]}`}
                           >
                             {initials}
                           </span>
                           <div>
-                            <p className="min-w-40 font-medium">{name}</p>
-                            <p className="mt-1 text-[10px] text-slate-400">
+                            <p className="min-w-40 max-w-64 break-words font-medium">{name}</p>
+                            <p className="mt-1 text-sm text-muted-foreground">
                               {loan.member?.employee_id || "Member account"}
                             </p>
                           </div>
                         </div>
                       </td>
                       <td className="px-5 py-5">
-                        <span className="inline-block whitespace-nowrap rounded border border-indigo-100 bg-indigo-50/60 px-2 py-1 text-[10px] text-indigo-700 dark:border-indigo-900 dark:bg-indigo-950 dark:text-indigo-300">
+                        <span className="inline-block whitespace-nowrap rounded border border-indigo-100 bg-indigo-50/60 px-2 py-1 text-sm text-indigo-700 dark:border-indigo-900 dark:bg-indigo-950 dark:text-indigo-300">
                           {loan.loan_type?.loan_name || "—"}
                         </span>
                       </td>
@@ -420,24 +420,25 @@ export default function Restructuring() {
                               style={{ width: `${Math.min(100, percent)}%` }}
                             />
                           </div>
-                          <span className="whitespace-nowrap font-mono text-[9px] text-slate-400">
+                          <span className="whitespace-nowrap text-sm text-muted-foreground">
                             {original > 0 ? `${percent.toFixed(1)}% rem.` : "—"}
                           </span>
                         </div>
                       </td>
                       <td className="px-5 py-5 text-center">
                         <p>{loan.loan_type?.term_months ?? "—"}</p>
-                        <p className="mt-1 text-[10px] text-slate-400">terms</p>
+                        <p className="mt-1 text-sm text-muted-foreground">terms</p>
                       </td>
                       <td className="px-5 py-5">
-                        <span className="rounded-full bg-muted px-2 py-1 text-[10px] capitalize text-muted-foreground">
+                        <span className="rounded-full bg-muted px-2 py-1 text-sm capitalize text-muted-foreground">
                           {status(loan)}
                         </span>
                       </td>
                       <td className="px-5 py-5">
                         <Button
                           variant="outline"
-                          className="h-8 rounded-lg text-[10px]"
+                          className="h-11 rounded-lg text-sm"
+                          aria-label={`Review restructuring for ${name}`}
                           onClick={() => openReview(loan)}
                         >
                           <RotateCcw className="size-3" />
@@ -462,7 +463,7 @@ export default function Restructuring() {
           </table>
         </div>
         <div className="flex flex-wrap items-center justify-between gap-4 border-t bg-slate-50/60 px-4 py-3 dark:bg-slate-900/40">
-          <div className="flex flex-wrap items-center gap-4 text-[11px] text-slate-500">
+          <div className="flex flex-wrap items-center gap-4 text-sm text-muted-foreground">
             <p>
               Showing{" "}
               <span className="font-medium text-foreground">
@@ -474,7 +475,7 @@ export default function Restructuring() {
             <label className="flex items-center gap-2">
               Rows per page
               <select
-                className="rounded border bg-background p-1 text-foreground"
+                className="h-11 rounded-lg border bg-background px-2 text-foreground focus-visible:outline-2 focus-visible:outline-primary"
                 value={pageSize}
                 onChange={(event) => {
                   setPageSize(Number(event.target.value));
@@ -487,10 +488,10 @@ export default function Restructuring() {
               </select>
             </label>
           </div>
-          <div className="flex items-center gap-1">
+          <div className="flex flex-wrap items-center gap-2">
             <Button
               variant="outline"
-              className="h-8 text-[11px]"
+              className="h-11 text-sm"
               disabled={currentPage === 1 || isFetching}
               onClick={() => setPage(currentPage - 1)}
             >
@@ -506,7 +507,9 @@ export default function Restructuring() {
                 key={number}
                 variant={number === currentPage ? "default" : "outline"}
                 aria-current={number === currentPage ? "page" : undefined}
-                className="size-8 rounded text-[11px]"
+                className="size-11 rounded-lg text-sm"
+                aria-label={`Go to page ${number}`}
+                disabled={isFetching || isError}
                 onClick={() => setPage(number)}
               >
                 {number}
@@ -514,7 +517,7 @@ export default function Restructuring() {
             ))}
             <Button
               variant="outline"
-              className="h-8 text-[11px]"
+              className="h-11 text-sm"
               disabled={currentPage === totalPages || isFetching}
               onClick={() => setPage(currentPage + 1)}
             >

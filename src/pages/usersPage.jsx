@@ -2,35 +2,11 @@ import UserProfileForm from "@/components/userProfileForm";
 import UsersDirectory from "@/components/usersDirectory";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import {
   Dialog,
   DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
 } from "@/components/ui/dialog";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Save, X } from "lucide-react";
 import { toast } from "sonner";
-import { format } from "date-fns";
 import { useFetchAllUsers, useUpdateUsers } from "@/api/users";
 import { TableSkeleton } from "@/components/TableSkeleton";
 
@@ -43,14 +19,12 @@ import {
   AlertDialogFooter,
   AlertDialogHeader,
   AlertDialogTitle,
-  AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
 
 export function UsersPage() {
-  const { data: users, isLoading, isError } = useFetchAllUsers();
+  const { data: users, isLoading, isError, refetch } = useFetchAllUsers();
   const updateSingleUser = useUpdateUsers();
 
-  const [searchQuery, setSearchQuery] = useState("");
   const [dialogOpen, setDialogOpen] = useState(false);
   const [saveConfirm, setSaveConfirm] = useState(false);
   const [editingUser, setEditingUser] = useState(null);
@@ -92,36 +66,47 @@ export function UsersPage() {
   };
 
   const handleCloseDialog = () => {
+    if (updateSingleUser.isPending) return;
     setDialogOpen(false);
     setEditingUser(null);
+    setSaveConfirm(false);
   };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
 
-    if (editingUser) {
-      console.log("submitted", editingUser, formData);
-      const res = await updateSingleUser.mutateAsync(formData);
-      console.log("dasda", res);
-      if (res.isError) {
-        toast.error(res.isError);
-      }
+    if (!editingUser || updateSingleUser.isPending) return;
+    try {
+      await updateSingleUser.mutateAsync(formData);
       toast.success("User updated successfully");
+      setDialogOpen(false);
+      setEditingUser(null);
+      setSaveConfirm(false);
+    } catch (error) {
+      toast.error(error.message || "Unable to save changes. Please try again.");
     }
-
-    handleCloseDialog();
-    setSaveConfirm(false);
   };
 
-  if (isLoading) return <TableSkeleton />;
-  if (isError) return <p>Something went wrong.</p>;
+  if (isLoading) return (
+    <div role="status" aria-label="Loading users" className="space-y-6">
+      <h1 className="text-2xl font-semibold tracking-tight">Users</h1>
+      <TableSkeleton />
+    </div>
+  );
+  if (isError) return (
+    <section role="alert" className="space-y-4 rounded-xl border p-6">
+      <h1 className="text-2xl font-semibold tracking-tight">Users</h1>
+      <p className="text-sm text-muted-foreground">Unable to load users. Please try again.</p>
+      <Button variant="outline" className="h-11" onClick={() => refetch()}>Try again</Button>
+    </section>
+  );
 
   return (
-    <div className="space-y-6 w-full">
+    <div className="min-w-0 w-full space-y-8">
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-3xl font-bold">Users</h1>
-          <p className="text-muted-foreground mt-1">
+          <h1 className="text-2xl font-semibold tracking-tight">Users</h1>
+          <p className="mt-2 text-sm text-muted-foreground">
             Manage members, staff, and administrators
           </p>
         </div>
@@ -132,8 +117,7 @@ export function UsersPage() {
       {/* Add/Edit Dialog */}
       <Dialog
         open={dialogOpen}
-        onOpenChange={setDialogOpen}
-        className="w-full max-w-[90%]"
+        onOpenChange={(open) => { if (!open) handleCloseDialog(); }}
       >
         <DialogContent className="flex max-h-[92dvh] flex-col gap-0 overflow-hidden rounded-2xl p-0 md:max-w-3xl">
           <UserProfileForm
@@ -147,7 +131,7 @@ export function UsersPage() {
         </DialogContent>
       </Dialog>
 
-      <AlertDialog open={saveConfirm} onOpenChange={setSaveConfirm}>
+      <AlertDialog open={saveConfirm} onOpenChange={(open) => { if (!updateSingleUser.isPending) setSaveConfirm(open); }}>
         <AlertDialogContent>
           <AlertDialogHeader>
             <AlertDialogTitle>Confirm Save?</AlertDialogTitle>
@@ -160,11 +144,11 @@ export function UsersPage() {
             <AlertDialogAction
               disabled={updateSingleUser.isPending}
               onClick={handleSubmit}
-              className="grey:bg-green-600 bg-green-500 hover:bg-green-600 focus:ring-green-600"
+              className="h-11 bg-emerald-700 text-white hover:bg-emerald-800 disabled:opacity-60"
             >
               {updateSingleUser.isPending ? "Saving..." : "Yes"}
             </AlertDialogAction>
-            <AlertDialogCancel>No</AlertDialogCancel>
+            <AlertDialogCancel className="h-11" disabled={updateSingleUser.isPending}>No</AlertDialogCancel>
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>

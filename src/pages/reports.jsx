@@ -1,10 +1,12 @@
-import { useEffect, useState } from "react";
+import { createElement, useEffect, useState } from "react";
 import { CalendarDays, Check, CircleAlert, Eye, Search, X } from "lucide-react";
-import { exportToCSV } from "@/lib/utils";
+import ReportExportDialog from "@/components/reportExportDialog";
 import { useLoans } from "@/api/loans";
 import { Printer } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { TableSkeleton } from "@/components/TableSkeleton";
 import PaymentDialog from "@/components/paymentDialog";
 import {
   Table,
@@ -60,6 +62,7 @@ export default function ReportsPage() {
   const [endDate, setEndDate] = useState("");
   const [selectedPayment, setSelectedPayment] = useState(null);
   const [viewedPayment, setViewedPayment] = useState(null);
+  const [exportFilters, setExportFilters] = useState(null);
 
   // Debounce search
   useEffect(() => {
@@ -71,12 +74,8 @@ export default function ReportsPage() {
     return () => window.clearTimeout(timeout);
   }, [searchInput]);
 
-  // Return to page 1 whenever dates change
-  useEffect(() => {
-    setPage(1);
-  }, [search, startDate, endDate, pageSize, statusFilter]);
 
-  const { data, error, isError, isLoading, isFetching, isPlaceholderData } =
+  const { data, error, isError, isLoading, isFetching, isPlaceholderData, refetch } =
     useLoans({
       page,
       pageSize,
@@ -90,7 +89,6 @@ export default function ReportsPage() {
   const total = data?.pagination?.total ?? 0;
   const totalPages = data?.pagination?.totalPages ?? 0;
 
-  console.log("ReportsPage data:", { payments, total, totalPages, error });
   function clearFilters() {
     setSearchInput("");
     setSearch("");
@@ -107,26 +105,28 @@ export default function ReportsPage() {
     endDate !== "";
 
   if (isLoading) {
-    return <div className="p-6">Loading payments...</div>;
+    return <div role="status" aria-label="Loading reports" className="space-y-6"><h1 className="text-2xl font-semibold tracking-tight">Reports</h1><TableSkeleton /></div>;
   }
 
   if (isError) {
-    return <div className="p-6 text-destructive">{error.message}</div>;
+    return <section role="alert" className="space-y-4 rounded-xl border p-6"><h1 className="text-2xl font-semibold tracking-tight">Reports</h1><p className="text-sm text-muted-foreground">{error?.message || "Unable to load reports. Please try again."}</p><Button className="h-11" variant="outline" onClick={() => refetch()}>Try again</Button></section>;
   }
 
   return (
-    <div className="space-y-5 p-6">
+    <div className="min-w-0 w-full space-y-8">
       {/* Header */}
-      <div className="flex items-center justify-between gap-3">
+      <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h1 className="text-3xl font-bold">Reports</h1>
+          <h1 className="text-2xl font-semibold tracking-tight">Reports</h1>
 
-          <p className="text-muted-foreground mt-1">
+          <p className="mt-2 text-sm text-muted-foreground">
             Track loan payment reports and statuses
           </p>
         </div>
 
-        <Button onClick={() => exportToCSV(payments, "loan_payments.csv")}>
+        <Button className="h-11 shrink-0 hover:bg-primary/90" onClick={() => setExportFilters({
+          search: searchInput.trim(), startDate, endDate, paymentFilter: statusFilter,
+        })}>
           <Printer className="h-4 w-4 mr-2" />
           Print CSV
         </Button>
@@ -136,7 +136,7 @@ export default function ReportsPage() {
       <div className="space-y-2">
         <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
           {summaryCards.map(
-            ({ status, title, icon: Icon, accent, description }) => {
+            ({ status, title, icon, accent, description }) => {
               const matchingPayments = payments.filter((payment) => {
                 const category = String(payment.payment_category ?? "")
                   .trim()
@@ -154,30 +154,30 @@ export default function ReportsPage() {
               return (
                 <Card
                   key={status}
-                  className="min-w-0 gap-4 rounded-2xl border border-slate-200/80 py-5 shadow-sm ring-0 dark:border-slate-800"
+                  className="min-w-0 gap-4 rounded-2xl border border-slate-200/80 py-5 ring-0 dark:border-slate-800"
                 >
                   <CardHeader className="flex flex-row items-center justify-between gap-3 px-5">
-                    <CardTitle className="text-[11px] font-medium uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                    <CardTitle className="text-sm font-medium text-muted-foreground">
                       {title}
                     </CardTitle>
                     <span
                       className={`flex size-7 shrink-0 items-center justify-center rounded-full ${accent}`}
                     >
-                      <Icon className="size-3.5" aria-hidden="true" />
+                      {createElement(icon, { className: "size-4", "aria-hidden": true })}
                     </span>
                   </CardHeader>
                   <CardContent className="space-y-2 px-5">
                     <p className="break-words text-[clamp(1.25rem,2.2vw,1.875rem)] font-bold leading-tight tracking-tight text-slate-950 tabular-nums dark:text-slate-50">
                       {money(amount)}
                     </p>
-                    <div className="flex items-start gap-2 text-[11px] leading-4">
+                    <div className="flex flex-wrap items-center gap-2 text-sm leading-relaxed">
                       <span
                         className={`shrink-0 rounded-full px-2 py-0.5 font-medium tabular-nums ${accent}`}
                       >
                         {matchingPayments.length}{" "}
                         {matchingPayments.length === 1 ? "item" : "items"}
                       </span>
-                      <span className="pt-0.5 text-slate-500 dark:text-slate-400">
+                      <span className="pt-0.5 text-muted-foreground dark:text-muted-foreground">
                         {description}
                       </span>
                     </div>
@@ -187,22 +187,22 @@ export default function ReportsPage() {
             },
           )}
         </div>
-        <p className="text-xs text-muted-foreground">
+        <p className="text-sm text-muted-foreground">
           Summary of payments on this page.
         </p>
       </div>
 
       <section
         aria-label="Loan payments"
-        className="overflow-hidden rounded-2xl border border-slate-200/80 bg-card shadow-sm dark:border-slate-800"
+        className="overflow-hidden rounded-2xl border border-slate-200/80 bg-card dark:border-slate-800"
       >
-        <div className="flex justify-between items-center gap-4 px-5 pt-6">
+        <div className="flex flex-col gap-4 px-5 pt-6 sm:flex-row sm:items-center sm:justify-between">
           <div>
             <h2 className="text-lg font-semibold tracking-tight">
               Loan Payments
             </h2>
 
-            <p className="mt-1 text-xs text-muted-foreground">
+            <p className="mt-1 text-sm text-muted-foreground">
               {total} result{total !== 1 ? "s" : ""} found across repayment
               schedules
             </p>
@@ -212,18 +212,19 @@ export default function ReportsPage() {
             variant="outline"
             disabled={!hasFilters}
             onClick={clearFilters}
-            className="h-7 rounded-lg bg-slate-50 px-3 text-[11px] font-normal text-slate-500 dark:bg-slate-900 dark:text-slate-400"
+            className="h-11 rounded-lg bg-slate-50 px-3 text-sm font-normal text-muted-foreground dark:bg-slate-900 dark:text-muted-foreground"
           >
             <X className="size-3" />
             Clear Filters
           </Button>
         </div>
 
-        <div className="grid gap-3 px-5 py-5 sm:grid-cols-2 xl:grid-cols-[minmax(240px,1fr)_145px_285px] [&_input]:h-9 [&_input]:rounded-xl [&_input]:border-slate-200 [&_input]:bg-slate-50/50 [&_input]:text-xs dark:[&_input]:border-slate-800 dark:[&_input]:bg-slate-900/50">
-          <div className="relative">
+        <div className="grid gap-4 px-5 py-6 sm:grid-cols-2 [&_input]:h-11 [&_input]:rounded-lg [&_input]:caret-primary">
+          <div className="space-y-2"><Label htmlFor="report-search">Search payments</Label><div className="relative">
             <Search className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
 
             <Input
+              id="report-search"
               type="search"
               aria-label="Search loan payments"
               className="pl-9"
@@ -232,10 +233,13 @@ export default function ReportsPage() {
               onChange={(event) => setSearchInput(event.target.value)}
             />
           </div>
-          <Select value={statusFilter} onValueChange={setStatusFilter}>
+          </div>
+          <div className="space-y-2"><Label htmlFor="report-status">Payment status</Label>
+          <Select value={statusFilter} onValueChange={(value) => { setStatusFilter(value); setPage(1); }}>
             <SelectTrigger
+              id="report-status"
               aria-label="Filter payment status"
-              className="h-9 w-full rounded-xl border-slate-200 bg-slate-50/50 text-xs dark:border-slate-800 dark:bg-slate-900/50"
+              className="h-11 w-full rounded-lg bg-background text-sm"
             >
               <SelectValue placeholder="Filter status" />
             </SelectTrigger>
@@ -247,35 +251,28 @@ export default function ReportsPage() {
               <SelectItem value="overdue">Overdue</SelectItem>
             </SelectContent>
           </Select>
+          </div>
 
-          <div className="flex min-w-0 items-center gap-2 sm:col-span-2 xl:col-span-1 [&_input]:min-w-0 [&_input]:flex-1">
-            <Input
-              type="date"
-              aria-label="Start date"
-              value={startDate}
-              max={endDate || undefined}
-              onChange={(event) => setStartDate(event.target.value)}
-            />
-
-            <span className="text-xs text-slate-400">to</span>
-            <Input
-              type="date"
-              aria-label="End date"
-              value={endDate}
-              min={startDate || undefined}
-              onChange={(event) => setEndDate(event.target.value)}
-            />
+          <div className="min-w-0 space-y-2">
+            <Label htmlFor="report-start">Start date</Label>
+            <Input id="report-start" type="date" value={startDate} max={endDate || undefined}
+              onChange={(event) => { setStartDate(event.target.value); setPage(1); }} />
+          </div>
+          <div className="min-w-0 space-y-2">
+            <Label htmlFor="report-end">End date</Label>
+            <Input id="report-end" type="date" value={endDate} min={startDate || undefined}
+              onChange={(event) => { setEndDate(event.target.value); setPage(1); }} />
           </div>
         </div>
 
         <div>
-          <Table aria-busy={isFetching} className="min-w-[760px] text-xs">
-            <TableHeader className="bg-slate-50/80 dark:bg-slate-900/50 [&_th]:h-11 [&_th]:px-5 [&_th]:text-[10px] [&_th]:font-semibold [&_th]:uppercase [&_th]:tracking-wider [&_th]:text-slate-500">
+          <Table aria-label="Loan payment reports" aria-busy={isFetching} className="min-w-[760px] text-sm">
+            <TableHeader className="bg-slate-50/80 dark:bg-slate-900/50 [&_th]:h-11 [&_th]:px-5 [&_th]:text-sm [&_th]:font-semibold [&_th]:text-muted-foreground">
               <TableRow>
                 <TableHead>Member</TableHead>
                 <TableHead>Loan Type</TableHead>
                 <TableHead>Due Date</TableHead>
-                <TableHead>Amount</TableHead>
+                <TableHead className="text-right">Amount</TableHead>
                 <TableHead>Status</TableHead>
                 <TableHead className="text-right">Actions</TableHead>
               </TableRow>
@@ -288,7 +285,8 @@ export default function ReportsPage() {
                     colSpan={6}
                     className="h-28 text-center text-muted-foreground"
                   >
-                    No loan payments found.
+                    <p>No loan payments found.</p>
+                    {hasFilters && <Button variant="link" className="mt-2 h-11" onClick={clearFilters}>Clear filters</Button>}
                   </TableCell>
                 </TableRow>
               ) : (
@@ -300,12 +298,12 @@ export default function ReportsPage() {
                     .toLowerCase();
                   const statusClass =
                     status === "paid"
-                      ? "border-emerald-200 bg-emerald-50 text-emerald-600 dark:border-emerald-900 dark:bg-emerald-950"
+                      ? "border-emerald-200 bg-emerald-50 text-emerald-700 dark:border-emerald-900 dark:bg-emerald-950 dark:text-emerald-300"
                       : status === "overdue"
-                        ? "border-rose-200 bg-rose-50 text-rose-600 dark:border-rose-900 dark:bg-rose-950"
+                        ? "border-rose-200 bg-rose-50 text-rose-600 dark:border-rose-900 dark:bg-rose-950 dark:text-rose-300"
                         : status === "upcoming" || status === "upcoming due"
-                          ? "border-amber-200 bg-amber-50 text-amber-600 dark:border-amber-900 dark:bg-amber-950"
-                          : "border-slate-200 bg-slate-50 text-slate-500 dark:border-slate-800 dark:bg-slate-900";
+                          ? "border-amber-200 bg-amber-50 text-amber-700 dark:border-amber-900 dark:bg-amber-950 dark:text-amber-300"
+                          : "border-slate-200 bg-slate-50 text-muted-foreground dark:border-slate-800 dark:bg-slate-900";
 
                   return (
                     <TableRow key={payment.id}>
@@ -313,7 +311,7 @@ export default function ReportsPage() {
                         <div className="flex items-center gap-3">
                           <span
                             aria-hidden="true"
-                            className="flex size-8 shrink-0 items-center justify-center rounded-full border border-slate-200 bg-slate-100 text-[10px] text-slate-600 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300"
+                            className="flex size-8 shrink-0 items-center justify-center rounded-full border border-slate-200 bg-slate-100 text-sm text-slate-600 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300"
                           >
                             {[member?.first_name, member?.last_name]
                               .filter(Boolean)
@@ -322,7 +320,7 @@ export default function ReportsPage() {
                               .toUpperCase() || "?"}
                           </span>
                           <div>
-                            <p className="font-semibold">
+                            <p className="max-w-64 whitespace-normal break-words font-semibold">
                               {[
                                 member?.first_name,
                                 member?.middle_name,
@@ -332,7 +330,7 @@ export default function ReportsPage() {
                                 .join(" ")}
                             </p>
 
-                            <p className="mt-1 text-[10px] text-slate-400">
+                            <p className="mt-1 text-sm text-muted-foreground">
                               {member?.employee_id ?? "No employee ID"}
                             </p>
                           </div>
@@ -340,12 +338,12 @@ export default function ReportsPage() {
                       </TableCell>
 
                       <TableCell>
-                        <span className="inline-flex rounded-full border border-emerald-100 bg-emerald-50 px-2.5 py-1 text-[11px] text-emerald-700 dark:border-emerald-900 dark:bg-emerald-950 dark:text-emerald-400">
+                        <span className="inline-flex rounded-full border border-emerald-100 bg-emerald-50 px-2.5 py-1 text-sm text-emerald-700 dark:border-emerald-900 dark:bg-emerald-950 dark:text-emerald-400">
                           {loanType?.loan_name ?? loanType?.loan_type ?? "N/A"}
                         </span>
                       </TableCell>
 
-                      <TableCell className="text-[11px] tabular-nums text-muted-foreground">
+                      <TableCell className="text-sm tabular-nums text-muted-foreground">
                         {payment.payment_date
                           ? new Date(payment.payment_date).toLocaleDateString(
                               "en-US",
@@ -358,13 +356,13 @@ export default function ReportsPage() {
                           : "N/A"}
                       </TableCell>
 
-                      <TableCell className="font-semibold tabular-nums">
+                      <TableCell className="text-right font-semibold tabular-nums">
                         {money(Number(payment.amount ?? 0))}
                       </TableCell>
 
                       <TableCell>
                         <span
-                          className={`inline-flex items-center gap-1.5 rounded-full border px-2 py-1 text-[11px] leading-none ${statusClass}`}
+                          className={`inline-flex items-center gap-1.5 rounded-full border px-2 py-1 text-sm leading-none ${statusClass}`}
                         >
                           <span
                             aria-hidden="true"
@@ -384,7 +382,7 @@ export default function ReportsPage() {
                               size="sm"
                               type="button"
                               variant="ghost"
-                              className="h-7 rounded-lg px-2 text-[11px] font-normal text-slate-500"
+                              className="h-11 rounded-lg bg-emerald-700 px-3 text-sm font-medium text-white hover:bg-emerald-800 hover:text-white"
                               onClick={() => setSelectedPayment(payment)}
                             >
                               Add Payment
@@ -397,7 +395,7 @@ export default function ReportsPage() {
                               size="icon"
                               aria-label="View payment"
                               onClick={() => setViewedPayment(payment)}
-                              className="size-7 rounded-lg text-slate-400"
+                              className="size-11 rounded-lg text-muted-foreground"
                             >
                               <Eye className="h-4 w-4" />
                             </Button>
@@ -413,7 +411,7 @@ export default function ReportsPage() {
         </div>
 
         <div className="flex flex-col gap-3 border-t border-slate-100 px-5 py-4 sm:flex-row sm:items-center sm:justify-between dark:border-slate-800">
-          <p aria-live="polite" className="text-[11px] text-muted-foreground">
+          <p aria-live="polite" className="text-sm text-muted-foreground">
             Showing {payments.length ? (page - 1) * pageSize + 1 : 0} to{" "}
             {Math.min((page - 1) * pageSize + payments.length, total)} of{" "}
             {total} results
@@ -422,7 +420,7 @@ export default function ReportsPage() {
 
           <nav
             aria-label="Payments pagination"
-            className="flex gap-1.5 [&_button]:h-7 [&_button]:rounded-lg [&_button]:text-[11px] [&_button]:font-normal"
+            className="flex flex-wrap gap-2 [&_button]:h-11 [&_button]:rounded-lg [&_button]:text-sm [&_button]:font-normal"
           >
             <Button
               variant="outline"
@@ -443,7 +441,7 @@ export default function ReportsPage() {
                 aria-current={page === pageNumber ? "page" : undefined}
                 disabled={isFetching}
                 onClick={() => setPage(pageNumber)}
-                className={`w-7 p-0 ${page === pageNumber ? "bg-slate-900 text-white hover:bg-slate-800 hover:text-white dark:bg-slate-100 dark:text-slate-900" : ""}`}
+                className={`w-11 p-0 ${page === pageNumber ? "bg-slate-900 text-white hover:bg-slate-800 hover:text-white dark:bg-slate-100 dark:text-slate-900" : ""}`}
               >
                 {pageNumber}
               </Button>
@@ -464,6 +462,9 @@ export default function ReportsPage() {
           </nav>
         </div>
       </section>
+      {exportFilters && (
+        <ReportExportDialog filters={exportFilters} onClose={() => setExportFilters(null)} />
+      )}
       {selectedPayment && (
         <PaymentDialog
           key={selectedPayment.id}

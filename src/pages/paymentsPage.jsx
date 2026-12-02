@@ -1,7 +1,6 @@
 import { useState, useMemo } from "react";
 import AddPaymentDialog from "@/components/addPaymentDialog";
 import { Link } from "react-router-dom";
-import { useStore } from "@/store/useStore";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
@@ -20,9 +19,16 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Search, Eye, CreditCard, Download, CalendarDays, Wallet, X } from "lucide-react";
+import {
+  Search,
+  Eye,
+  CreditCard,
+  Download,
+  CalendarDays,
+  Wallet,
+  X,
+} from "lucide-react";
 import { format } from "date-fns";
-import { money, exportToCSV } from "@/lib/utils";
 
 export function PaymentsPage() {
   const { payments, loans, addPayment } = useStore();
@@ -34,8 +40,12 @@ export function PaymentsPage() {
     return payments.filter((payment) => {
       const loan = loans.find((l) => l.id === payment.loan_id);
       const matchesSearch =
-        String(payment.id ?? "").toLowerCase().includes(searchQuery.toLowerCase()) ||
-        String(payment.loan_id ?? "").toLowerCase().includes(searchQuery.toLowerCase()) ||
+        String(payment.id ?? "")
+          .toLowerCase()
+          .includes(searchQuery.toLowerCase()) ||
+        String(payment.loan_id ?? "")
+          .toLowerCase()
+          .includes(searchQuery.toLowerCase()) ||
         loan?.member_name?.toLowerCase().includes(searchQuery.toLowerCase());
       const matchesMethod =
         methodFilter === "all" || payment.payment_method === methodFilter;
@@ -44,7 +54,10 @@ export function PaymentsPage() {
   }, [payments, loans, searchQuery, methodFilter]);
 
   const totalAmount = useMemo(() => {
-    return filteredPayments.reduce((sum, payment) => sum + (Number(payment.amount) || 0), 0);
+    return filteredPayments.reduce(
+      (sum, payment) => sum + (Number(payment.amount) || 0),
+      0,
+    );
   }, [filteredPayments]);
 
   const getLoanInfo = (loanId) => {
@@ -58,7 +71,12 @@ export function PaymentsPage() {
         <p className="text-muted-foreground mt-1">
           View all loan payment transactions
         </p>
-        <Button className="mt-3 rounded-xl bg-emerald-600 text-white hover:bg-emerald-700" onClick={() => setPaymentDialogOpen(true)}>Add Payment</Button>
+        <Button
+          className="mt-3 rounded-xl bg-emerald-600 text-white hover:bg-emerald-700"
+          onClick={() => setPaymentDialogOpen(true)}
+        >
+          Add Payment
+        </Button>
       </div>
 
       <div className="grid gap-4 md:grid-cols-3">
@@ -67,10 +85,14 @@ export function PaymentsPage() {
             <CardTitle className="text-[11px] font-medium uppercase tracking-wide text-slate-500">
               Total Payments
             </CardTitle>
-            <span className="rounded-full bg-emerald-50 p-2 text-emerald-600 dark:bg-emerald-950"><CreditCard className="size-4" aria-hidden="true" /></span>
+            <span className="rounded-full bg-emerald-50 p-2 text-emerald-600 dark:bg-emerald-950">
+              <CreditCard className="size-4" aria-hidden="true" />
+            </span>
           </CardHeader>
           <CardContent className="px-5 pb-5">
-            <div className="text-2xl font-semibold tracking-tight tabular-nums">{payments.length}</div>
+            <div className="text-2xl font-semibold tracking-tight tabular-nums">
+              {payments.length}
+            </div>
             <p className="text-xs text-muted-foreground mt-1">All time</p>
           </CardContent>
         </Card>
@@ -80,7 +102,9 @@ export function PaymentsPage() {
             <CardTitle className="text-[11px] font-medium uppercase tracking-wide text-slate-500">
               Total Amount
             </CardTitle>
-            <span className="rounded-full bg-blue-50 p-2 text-blue-600 dark:bg-blue-950"><Wallet className="size-4" aria-hidden="true" /></span>
+            <span className="rounded-full bg-blue-50 p-2 text-blue-600 dark:bg-blue-950">
+              <Wallet className="size-4" aria-hidden="true" />
+            </span>
           </CardHeader>
           <CardContent className="px-5 pb-5">
             <div className="text-2xl font-semibold tracking-tight tabular-nums">
@@ -95,7 +119,9 @@ export function PaymentsPage() {
             <CardTitle className="text-[11px] font-medium uppercase tracking-wide text-slate-500">
               This Month
             </CardTitle>
-            <span className="rounded-full bg-purple-50 p-2 text-purple-600 dark:bg-purple-950"><CalendarDays className="size-4" aria-hidden="true" /></span>
+            <span className="rounded-full bg-purple-50 p-2 text-purple-600 dark:bg-purple-950">
+              <CalendarDays className="size-4" aria-hidden="true" />
+            </span>
           </CardHeader>
           <CardContent className="px-5 pb-5">
             <div className="text-2xl font-semibold tracking-tight tabular-nums">
@@ -130,7 +156,10 @@ export function PaymentsPage() {
               />
             </div>
             <Select value={methodFilter} onValueChange={setMethodFilter}>
-              <SelectTrigger aria-label="Filter payment method" className="w-[150px] h-9 rounded-xl text-xs">
+              <SelectTrigger
+                aria-label="Filter payment method"
+                className="w-[150px] h-9 rounded-xl text-xs"
+              >
                 <SelectValue placeholder="Filter by method" />
               </SelectTrigger>
               <SelectContent>
@@ -140,7 +169,19 @@ export function PaymentsPage() {
                 <SelectItem value="bank">Bank Transfer</SelectItem>
               </SelectContent>
             </Select>
-            <Button variant="ghost" size="icon" aria-label="Clear filters" disabled={!searchQuery && methodFilter === "all"} onClick={() => { setSearchQuery(""); setMethodFilter("all"); }} className="size-9 rounded-xl text-slate-400"><X className="size-4" /></Button>
+            <Button
+              variant="ghost"
+              size="icon"
+              aria-label="Clear filters"
+              disabled={!searchQuery && methodFilter === "all"}
+              onClick={() => {
+                setSearchQuery("");
+                setMethodFilter("all");
+              }}
+              className="size-9 rounded-xl text-slate-400"
+            >
+              <X className="size-4" />
+            </Button>
           </div>
         </CardHeader>
         <CardContent className="px-5 pb-5">
@@ -175,7 +216,25 @@ export function PaymentsPage() {
                           {payment.id}
                         </TableCell>
                         <TableCell>{payment.loan_id}</TableCell>
-                        <TableCell><div className="flex items-center gap-3"><span aria-hidden="true" className="flex size-8 shrink-0 items-center justify-center rounded-full border border-slate-200 bg-slate-100 text-[10px] text-slate-500 dark:border-slate-700 dark:bg-slate-800">{(loan?.member_name || "?").split(" ").filter(Boolean).slice(0, 2).map((name) => name.charAt(0)).join("").toUpperCase()}</span><span className="font-medium">{loan?.member_name || "N/A"}</span></div></TableCell>
+                        <TableCell>
+                          <div className="flex items-center gap-3">
+                            <span
+                              aria-hidden="true"
+                              className="flex size-8 shrink-0 items-center justify-center rounded-full border border-slate-200 bg-slate-100 text-[10px] text-slate-500 dark:border-slate-700 dark:bg-slate-800"
+                            >
+                              {(loan?.member_name || "?")
+                                .split(" ")
+                                .filter(Boolean)
+                                .slice(0, 2)
+                                .map((name) => name.charAt(0))
+                                .join("")
+                                .toUpperCase()}
+                            </span>
+                            <span className="font-medium">
+                              {loan?.member_name || "N/A"}
+                            </span>
+                          </div>
+                        </TableCell>
                         <TableCell className="font-semibold tabular-nums">
                           ₱{payment.amount.toLocaleString()}
                         </TableCell>
@@ -189,7 +248,13 @@ export function PaymentsPage() {
                                   : "bg-green-100 text-green-800 dark:bg-green-900/20 dark:text-green-400"
                             }`}
                           >
-                            {({ cash: "Cash", gcash: "GCash", bank: "Bank Transfer" })[payment.payment_method] || payment.payment_method || "N/A"}
+                            {{
+                              cash: "Cash",
+                              gcash: "GCash",
+                              bank: "Bank Transfer",
+                            }[payment.payment_method] ||
+                              payment.payment_method ||
+                              "N/A"}
                           </span>
                         </TableCell>
                         <TableCell>
@@ -210,12 +275,23 @@ export function PaymentsPage() {
                   })}
                 </TableBody>
               </Table>
-              <p aria-live="polite" className="border-t border-slate-100 px-5 py-4 text-[11px] text-slate-500 dark:border-slate-800">Showing {filteredPayments.length} of {payments.length} payments</p>
+              <p
+                aria-live="polite"
+                className="border-t border-slate-100 px-5 py-4 text-[11px] text-slate-500 dark:border-slate-800"
+              >
+                Showing {filteredPayments.length} of {payments.length} payments
+              </p>
             </div>
           )}
         </CardContent>
       </Card>
-      {paymentDialogOpen && <AddPaymentDialog loans={loans} onClose={() => setPaymentDialogOpen(false)} onSave={addPayment} />}
+      {paymentDialogOpen && (
+        <AddPaymentDialog
+          loans={loans}
+          onClose={() => setPaymentDialogOpen(false)}
+          onSave={addPayment}
+        />
+      )}
     </div>
   );
 }
