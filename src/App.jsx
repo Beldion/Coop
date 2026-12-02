@@ -124,7 +124,7 @@ function App() {
             }
           />
           <Route
-            path="/loans/:loanId"
+            path="/loans/:id"
             element={
               <ProtectedRoute>
                 <AppLayout>
@@ -140,17 +140,6 @@ function App() {
               <ProtectedRoute>
                 <AppLayout>
                   <PaymentsPage />
-                </AppLayout>
-              </ProtectedRoute>
-            }
-          />
-
-          <Route
-            path="/ledger"
-            element={
-              <ProtectedRoute>
-                <AppLayout>
-                  <LedgerPage />
                 </AppLayout>
               </ProtectedRoute>
             }
