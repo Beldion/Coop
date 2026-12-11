@@ -190,7 +190,10 @@ export default function Restructuring() {
             <div
               className={`flex size-9 shrink-0 items-center justify-center rounded-lg border border-current/10 ${tone}`}
             >
-              {createElement(Icon, { className: "size-4", "aria-hidden": true })}
+              {createElement(Icon, {
+                className: "size-4",
+                "aria-hidden": true,
+              })}
             </div>
           </section>
         ))}
@@ -302,7 +305,10 @@ export default function Restructuring() {
           </div>
         </div>
         <div className="overflow-x-auto" aria-busy={isFetching}>
-          <table aria-label="Restructuring candidates" className="w-full min-w-[950px] text-left text-sm">
+          <table
+            aria-label="Restructuring candidates"
+            className="w-full min-w-[950px] text-left text-sm"
+          >
             <thead className="border-y bg-slate-50/80 dark:bg-slate-900/60">
               <tr>
                 {[
@@ -327,7 +333,8 @@ export default function Restructuring() {
                   >
                     {key ? (
                       <button
-                        type="button" className="flex min-h-11 items-center gap-2 rounded-sm text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+                        type="button"
+                        className="flex min-h-11 items-center gap-2 rounded-sm text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
                         onClick={() => toggleSort(key)}
                       >
                         {label}
@@ -397,7 +404,9 @@ export default function Restructuring() {
                             {initials}
                           </span>
                           <div>
-                            <p className="min-w-40 max-w-64 break-words font-medium">{name}</p>
+                            <p className="min-w-40 max-w-64 break-words font-medium">
+                              {name}
+                            </p>
                             <p className="mt-1 text-sm text-muted-foreground">
                               {loan.member?.employee_id || "Member account"}
                             </p>
@@ -427,7 +436,9 @@ export default function Restructuring() {
                       </td>
                       <td className="px-5 py-5 text-center">
                         <p>{loan.loan_type?.term_months ?? "—"}</p>
-                        <p className="mt-1 text-sm text-muted-foreground">terms</p>
+                        <p className="mt-1 text-sm text-muted-foreground">
+                          terms
+                        </p>
                       </td>
                       <td className="px-5 py-5">
                         <span className="rounded-full bg-muted px-2 py-1 text-sm capitalize text-muted-foreground">

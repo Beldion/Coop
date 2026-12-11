@@ -5,6 +5,7 @@ import {
   useMutation,
 } from "@tanstack/react-query";
 import { supabase } from "@/lib/supabase";
+import { fetchReportPayments, reportPaymentsKey } from "./reportPayments";
 
 // Fetch every loan visible to the signed-in user under existing RLS policies.
 export function useLoanDirectory() {
@@ -271,64 +272,58 @@ export function useLoans({
   endDate,
   paymentFilter,
 }) {
+  const filters = { search, startDate, endDate, paymentFilter };
   return useQuery({
-    queryKey: [
-      "reports",
-      page,
-      pageSize,
-      search,
-      startDate,
-      endDate,
-      paymentFilter,
-    ],
-
-    queryFn: async () => {
-      const { data, error, count } = await supabase.rpc(
-        "get_filtered_loan_payments",
-        {
-          p_search_text: search || null,
-          p_start_date: startDate || null,
-          p_end_date: endDate || null,
-          p_payment_filter: paymentFilter,
-          p_page_number: page,
-          p_page_size: pageSize,
-        },
-      );
-
-      if (error) {
-        throw error;
-      }
-
-      console.log("'get_filtered_loan_payments' response:", {
-        data,
-        error,
-        count,
-      });
-      return {
-        payments: data?.payments ?? [],
-        pagination: {
-          page: Number(data?.pagination?.page ?? 1),
-          pageSize: Number(data?.pagination?.page_size ?? pageSize),
-          total: Number(data?.pagination?.total ?? 0),
-          totalPages: Number(data?.pagination?.total_pages ?? 0),
-          hasPrevious: Boolean(data?.pagination?.has_previous),
-          hasNext: Boolean(data?.pagination?.has_next),
-        },
-      };
-    },
-    getNextPageParam: (lastPage) => lastPage.nextPage,
+    queryKey: reportPaymentsKey(filters),
+    queryFn: ({ signal }) => fetchReportPayments(supabase, filters, signal),
+    select: (payments) => ({
+      allPayments: payments,
+      payments: payments.slice((page - 1) * pageSize, page * pageSize),
+      pagination: {
+        page,
+        pageSize,
+        total: payments.length,
+        totalPages: Math.ceil(payments.length / pageSize),
+        hasPrevious: page > 1,
+        hasNext: page * pageSize < payments.length,
+      },
+    }),
     placeholderData: keepPreviousData,
     staleTime: 60_000,
-
-    // Prevent unused pages from staying in memory indefinitely.
     gcTime: 5 * 60_000,
-
-    // Optional: prevent automatic requests when switching tabs.
     refetchOnWindowFocus: false,
   });
 }
 
 //add payments
+
+export function useCSVLoanPayments() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    retry: false,
+    mutationFn: async (payments) => {
+      if (!payments.length) throw new Error("Select at least one payment.");
+      const { data, error } = await supabase.rpc("CSV_loan_payments", {
+        p_payments: payments,
+      });
+
+      console.log(error, data);
+      if (error) throw error;
+      return data;
+    },
+    onSuccess: () => {
+      for (const key of [
+        "reports",
+        "loan-payments",
+        "loan",
+        "loans",
+        "restructure-loans",
+      ]) {
+        queryClient.invalidateQueries({ queryKey: [key] });
+      }
+    },
+  });
+}
 
 export function useRecordLoanPayment() {
   const recordPayment = useMutation({

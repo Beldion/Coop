@@ -86,6 +86,7 @@ export default function ReportsPage() {
     });
 
   const payments = data?.payments ?? [];
+  const allPayments = data?.allPayments ?? [];
   const total = data?.pagination?.total ?? 0;
   const totalPages = data?.pagination?.totalPages ?? 0;
 
@@ -124,8 +125,8 @@ export default function ReportsPage() {
           </p>
         </div>
 
-        <Button className="h-11 shrink-0 hover:bg-primary/90" onClick={() => setExportFilters({
-          search: searchInput.trim(), startDate, endDate, paymentFilter: statusFilter,
+        <Button disabled={isFetching || searchInput.trim() !== search} className="h-11 shrink-0 hover:bg-primary/90" onClick={() => setExportFilters({
+          search, startDate, endDate, paymentFilter: statusFilter,
         })}>
           <Printer className="h-4 w-4 mr-2" />
           Print CSV
@@ -137,7 +138,7 @@ export default function ReportsPage() {
         <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
           {summaryCards.map(
             ({ status, title, icon, accent, description }) => {
-              const matchingPayments = payments.filter((payment) => {
+              const matchingPayments = allPayments.filter((payment) => {
                 const category = String(payment.payment_category ?? "")
                   .trim()
                   .toLowerCase();
@@ -188,7 +189,7 @@ export default function ReportsPage() {
           )}
         </div>
         <p className="text-sm text-muted-foreground">
-          Summary of payments on this page.
+          Totals for all payments matching your filters, across every page.
         </p>
       </div>
 
