@@ -59,13 +59,13 @@ export default function ScheduleReview({
     };
   });
   const label =
-    "text-sm font-medium text-muted-foreground dark:text-muted-foreground";
+    "text-sm font-medium text-muted-foreground";
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="flex max-h-[92dvh] flex-col gap-0 overflow-hidden rounded-2xl p-0 md:max-w-5xl">
-        <DialogHeader className="shrink-0 gap-2 border-b border-slate-100 px-5 py-5 pr-12 text-left dark:border-slate-800">
-          <DialogTitle className="text-lg font-semibold tracking-tight">
+      <DialogContent className="flex max-h-[92dvh] flex-col gap-0 overflow-hidden rounded-2xl p-0 md:max-w-[min(64rem,calc(100%-3rem))] [&_[data-slot=dialog-close]]:size-11">
+        <DialogHeader className="shrink-0 gap-2 border-b border-slate-100 px-5 py-6 pr-14 text-left sm:pl-7 sm:pr-16 dark:border-slate-800">
+          <DialogTitle className="text-xl font-semibold leading-snug tracking-tight">
             Payment Schedule &amp; Repayment History
           </DialogTitle>
           <DialogDescription className="text-sm leading-relaxed">
@@ -74,7 +74,7 @@ export default function ScheduleReview({
           </DialogDescription>
         </DialogHeader>
 
-        <div className="min-h-0 overflow-y-auto">
+        <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
           <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 border-b border-slate-200/70 bg-slate-50/80 px-5 py-4 md:grid-cols-4 dark:border-slate-800 dark:bg-slate-900/60">
             {[
               [
@@ -106,7 +106,7 @@ export default function ScheduleReview({
                 >
                   {value}
                 </p>
-                <p className="mt-1.5 text-sm text-muted-foreground dark:text-muted-foreground">
+                <p className="mt-1.5 text-sm text-muted-foreground">
                   {detail}
                 </p>
               </div>
@@ -123,10 +123,10 @@ export default function ScheduleReview({
             </div>
           </div>
 
-          <div className="space-y-3 p-5 pt-3">
-            <div className="overflow-x-auto rounded-xl border border-slate-200/80 dark:border-slate-800">
+          <div className="space-y-5 p-5 sm:p-7">
+            <div className="max-h-[45dvh] overflow-auto rounded-xl border border-border focus-visible:outline-2 focus-visible:outline-primary" tabIndex={0} role="region" aria-label="Scrollable repayment history">
               <table aria-label="Current repayment schedule" className="w-full min-w-[850px] text-left text-sm">
-                <thead className="border-b border-slate-200/80 bg-slate-50 dark:border-slate-800 dark:bg-slate-900">
+                <thead className="sticky top-0 z-10 border-b border-border bg-slate-50 dark:bg-slate-900">
                   <tr>
                     {[
                       "#",
@@ -140,7 +140,7 @@ export default function ScheduleReview({
                     ].map((heading) => (
                       <th
                         key={heading}
-                        className="whitespace-nowrap px-3 py-3 text-sm font-semibold text-muted-foreground"
+                        className={`whitespace-nowrap px-3 py-4 text-sm font-medium text-muted-foreground ${["Scheduled amount", "Amount paid"].includes(heading) ? "text-right" : ""}`}
                       >
                         {heading}
                       </th>
@@ -170,21 +170,21 @@ export default function ScheduleReview({
                         <td className="px-3 py-3  text-muted-foreground">
                           {String(row.cutoff).padStart(2, "0")}
                         </td>
-                        <td className="whitespace-nowrap px-3 py-3 font-medium tabular-nums">
+                        <td className="whitespace-nowrap px-3 py-3 text-right font-medium tabular-nums">
                           {money(row.amount)}
                         </td>
                         <td
-                          className={`whitespace-nowrap px-3 py-3 font-medium tabular-nums ${Number(row.amount_paid) > 0 ? "text-emerald-700 dark:text-emerald-400" : dueRow ? "text-amber-700" : "text-muted-foreground"}`}
+                          className={`whitespace-nowrap px-3 py-3 text-right font-medium tabular-nums ${Number(row.amount_paid) > 0 ? "text-emerald-700 dark:text-emerald-400" : dueRow ? "text-amber-700" : "text-muted-foreground"}`}
                         >
                           {money(row.amount_paid)}
                         </td>
                         <td className="max-w-36 break-words px-3 py-3">
                           {row.payment_method}
                         </td>
-                        <td className="max-w-40 break-all px-3 py-3 text-sm text-muted-foreground dark:text-muted-foreground">
+                        <td className="max-w-40 break-all px-3 py-3 text-sm text-muted-foreground">
                           {row.reference}
                         </td>
-                        <td className="whitespace-nowrap px-3 py-3 text-sm text-muted-foreground dark:text-muted-foreground">
+                        <td className="whitespace-nowrap px-3 py-3 text-sm text-muted-foreground">
                           {row.paid_date}
                         </td>
                         <td className="whitespace-nowrap px-3 py-3 ">
@@ -228,13 +228,13 @@ export default function ScheduleReview({
           <div className="flex w-full flex-col gap-2 sm:ml-auto sm:w-auto sm:flex-row">
             <Button
               variant="outline"
-              className="h-11 rounded-lg text-sm"
+              className="h-auto min-h-12 whitespace-normal rounded-lg py-3 text-sm"
               onClick={() => onOpenChange(false)}
             >
               Cancel
             </Button>
             <Button
-              className="h-11 rounded-lg bg-emerald-700 text-sm text-white hover:bg-emerald-800"
+              className="h-auto min-h-12 whitespace-normal rounded-lg py-3 bg-emerald-700 text-sm text-white hover:bg-emerald-800"
               disabled={!loan}
               onClick={onContinue}
             >

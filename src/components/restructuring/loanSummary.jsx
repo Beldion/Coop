@@ -15,7 +15,7 @@ import {
   ArrowRight,
   CircleAlert,
   LoaderCircle,
-  RotateCcw,
+
   UserRound,
 } from "lucide-react";
 import Decimal from "decimal.js";
@@ -147,16 +147,11 @@ export default function LoanSummary({ open, onOpenChange, loan, onBack }) {
         }}
       >
         <AlertDialogContent
-          className="max-h-[92dvh] gap-0 overflow-y-auto rounded-2xl p-0 data-[size=default]:max-w-[calc(100%-2rem)] data-[size=default]:sm:max-w-lg"
+          className="flex max-h-[92dvh] flex-col gap-0 overflow-hidden rounded-2xl p-0 data-[size=default]:max-w-[calc(100%-2rem)] data-[size=default]:sm:max-w-xl"
           aria-busy={restructureLoan.isPending}
         >
-          <AlertDialogHeader className="flex flex-col items-start gap-3 px-6 pt-6 text-left">
-            <div className="flex w-full items-center justify-between gap-3">
-              <div className="flex size-12 items-center justify-center rounded-2xl border border-emerald-200 bg-emerald-50 text-emerald-700 dark:border-emerald-900 dark:bg-emerald-950 dark:text-emerald-400">
-                <RotateCcw className="size-5" />
-              </div>
-            </div>
-            <AlertDialogTitle className="text-xl font-semibold tracking-tight">
+          <AlertDialogHeader className="flex shrink-0 flex-col items-start gap-3 border-b px-5 py-6 text-left sm:px-7">
+            <AlertDialogTitle className="text-xl font-semibold leading-snug tracking-tight">
               Apply loan restructuring?
             </AlertDialogTitle>
             <AlertDialogDescription className="text-sm leading-relaxed">
@@ -164,14 +159,14 @@ export default function LoanSummary({ open, onOpenChange, loan, onBack }) {
               this member’s loan.
             </AlertDialogDescription>
           </AlertDialogHeader>
-          <div className="space-y-4 px-6 py-5">
-            <div className="overflow-hidden rounded-xl border">
+          <div className="min-h-0 flex-1 space-y-5 overflow-y-auto overscroll-contain px-5 py-5 sm:px-7">
+            <div className="overflow-hidden rounded-xl border border-border">
               <div className="flex items-center gap-3 border-b bg-slate-50/70 px-4 py-3 dark:bg-slate-900/60">
                 <div className="flex size-9 shrink-0 items-center justify-center rounded-full border bg-background text-muted-foreground">
-                  <UserRound className="size-4" />
+                  <UserRound aria-hidden="true" className="size-4" />
                 </div>
                 <div className="min-w-0">
-                  <p className="text-sm font-semibold">
+                  <p className="break-words text-base font-semibold">
                     {[
                       loan?.member?.first_name,
                       loan?.member?.middle_name,
@@ -180,41 +175,41 @@ export default function LoanSummary({ open, onOpenChange, loan, onBack }) {
                       .filter(Boolean)
                       .join(" ") || "Member account"}
                   </p>
-                  <p className="mt-1 break-all text-sm text-muted-foreground">
+                  <p className="mt-1 break-words text-xs text-muted-foreground [overflow-wrap:anywhere]">
                     Loan #{loan?.id ?? "—"}
                   </p>
                 </div>
               </div>
-              <dl className="grid grid-cols-2 gap-x-4 gap-y-4 p-4">
+              <dl className="divide-y divide-border px-4">
                 {[
                   ["Approved loan", loanData.approvedLoan],
                   ["Old loan settlement", loanData.oldLoan],
                   ["Net cash released", loanData.netCash],
                   ["Total to repay", loanData.totalRepay],
                 ].map(([label, value]) => (
-                  <div key={label}>
+                  <div key={label} className="grid grid-cols-1 gap-1 py-3 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] sm:items-baseline sm:gap-4">
                     <dt className="text-sm text-muted-foreground">
                       {label}
                     </dt>
                     <dd
-                      className={`mt-1 break-words text-sm font-semibold tabular-nums ${label === "Net cash released" ? "text-emerald-700 dark:text-emerald-400" : ""}`}
+                      className={`min-w-0 break-words text-base font-semibold tabular-nums sm:text-right ${label === "Net cash released" ? "text-emerald-700 dark:text-emerald-400" : ""}`}
                     >
                       {money(value ?? 0)}
                     </dd>
                   </div>
                 ))}
               </dl>
-              <div className="flex flex-wrap items-center justify-between gap-2 border-t bg-indigo-50/60 px-4 py-3 text-sm dark:bg-indigo-950/30">
+              <div className="flex flex-wrap items-baseline justify-between gap-2 border-t bg-muted/50 px-4 py-4 text-sm">
                 <span className="text-muted-foreground">
                   Semi-monthly • {loanData.term} cutoffs
                 </span>
-                <span className="font-semibold text-indigo-600 dark:text-indigo-400">
+                <span className="font-semibold tabular-nums text-foreground">
                   {money(loanData.monthlyPayment)} / cutoff
                 </span>
               </div>
             </div>
-            <div className="flex items-start gap-2.5 rounded-xl border border-amber-200 bg-amber-50/70 p-3 text-amber-800 dark:border-amber-900 dark:bg-amber-950/30 dark:text-amber-300">
-              <CircleAlert className="mt-0.5 size-4 shrink-0" />
+            <div className="flex items-start gap-2.5 rounded-xl border border-amber-200 bg-amber-50/70 p-4 text-amber-800 dark:border-amber-900 dark:bg-amber-950/30 dark:text-amber-300">
+              <CircleAlert aria-hidden="true" className="mt-0.5 size-4 shrink-0" />
               <p className="text-sm leading-relaxed">
                 <span className="font-semibold">
                   This action cannot be undone.
@@ -226,33 +221,33 @@ export default function LoanSummary({ open, onOpenChange, loan, onBack }) {
             {restructureLoan.isError && (
               <p
                 role="alert"
-                className="text-sm text-rose-600 dark:text-rose-400"
+                className="rounded-lg border border-destructive/25 bg-destructive/5 p-3 text-sm leading-relaxed text-destructive"
               >
                 Restructuring could not be applied. Please try again.
               </p>
             )}
           </div>
-          <AlertDialogFooter className="m-0 rounded-b-2xl px-6 py-4">
+          <AlertDialogFooter className="m-0 shrink-0 gap-3 rounded-b-2xl bg-background px-5 py-4 sm:px-7 [&_button]:flex-1">
             <AlertDialogCancel
               disabled={restructureLoan.isPending}
-              className="h-11 rounded-lg text-sm"
+              className="h-auto min-h-12 whitespace-normal rounded-lg px-4 py-3 text-sm"
             >
               Back to Summary
             </AlertDialogCancel>
             <AlertDialogAction
               disabled={!loan || restructureLoan.isPending}
               onClick={handleApprove}
-              className="h-11 rounded-lg bg-emerald-700 px-4 text-sm text-white hover:bg-emerald-800"
+              className="h-auto min-h-12 whitespace-normal rounded-lg py-3 bg-emerald-700 px-4 text-sm text-white hover:bg-emerald-800"
             >
               {restructureLoan.isPending ? (
                 <>
-                  <LoaderCircle className="size-4 motion-safe:animate-spin" />
+                  <LoaderCircle aria-hidden="true" className="size-4 motion-safe:animate-spin" />
                   Applying restructuring…
                 </>
               ) : (
                 <>
                   Confirm &amp; Apply
-                  <ArrowRight className="size-4" />
+                  <ArrowRight aria-hidden="true" className="size-4" />
                 </>
               )}
             </AlertDialogAction>

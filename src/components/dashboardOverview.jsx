@@ -5,6 +5,7 @@ import {
   CircleDollarSign,
   Clock,
   Eye,
+  RefreshCw,
   Search,
 } from "lucide-react";
 import { Link } from "react-router-dom";
@@ -58,6 +59,15 @@ export default function DashboardOverview({
   const [status, setStatus] = useState("all");
   const [page, setPage] = useState(1);
   const approved = loans.filter((loan) => loan.status === "approved");
+  const restructured = loans.filter(
+    (loan) => loan.restructured === true || loan.status === "restructured",
+  );
+  const approvedAmountLoans = loans.filter(
+    (loan) =>
+      loan.status === "approved" ||
+      loan.restructured === true ||
+      loan.status === "restructured",
+  );
   const pendingCo = loans.filter(
     (loan) =>
       loan.coborrower &&
@@ -91,12 +101,12 @@ export default function DashboardOverview({
       value:
         unavailable ||
         money(
-          approved.reduce(
+          approvedAmountLoans.reduce(
             (sum, loan) => sum + Number(loan.loan_type?.loan_amount || 0),
             0,
           ),
         ),
-      detail: "Original principal of approved loans",
+      detail: "Original principal, including restructured loans",
       icon: CircleDollarSign,
       color: "bg-emerald-50 text-emerald-600 dark:bg-emerald-950 dark:text-emerald-300",
     },
@@ -106,6 +116,13 @@ export default function DashboardOverview({
       detail: "Approved applications",
       icon: BadgeCheck,
       color: "bg-blue-50 text-blue-600 dark:bg-blue-950 dark:text-blue-300",
+    },
+    {
+      title: "Restructured Loans",
+      value: unavailable || restructured.length,
+      detail: "Loans with restructured terms",
+      icon: RefreshCw,
+      color: "bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300",
     },
     {
       title: "Pending Co-borrowers",
@@ -129,7 +146,7 @@ export default function DashboardOverview({
   return (
     <div className="min-w-0 space-y-8">
       <h1 className="text-2xl font-semibold tracking-tight">Dashboard</h1>
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-5">
         {summaries.map(({ title, value, detail, icon, color }) => (
           <section key={title} className={`${panel} min-w-0 p-5`}>
             <div className="mb-3 flex items-start justify-between gap-3">
